@@ -66,6 +66,7 @@ builder.Services.AddScoped<IConvenioApiService, ConvenioApiClient>();
 builder.Services.AddScoped<ITipoProfissionalApiService, TipoProfissionalApiClient>();
 builder.Services.AddScoped<ITipoAtendimentoApiService, TipoAtendimentoApiClient>();
 builder.Services.AddScoped<IBloqueioApiService, BloqueioApiClient>();
+builder.Services.AddScoped<IAgendaApiService, AgendaApiClient>();
 
 var app = builder.Build();
 

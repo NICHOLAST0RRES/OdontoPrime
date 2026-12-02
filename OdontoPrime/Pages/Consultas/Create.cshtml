@@ -46,6 +46,12 @@
         <span asp-validation-for="Input.TipoAtendimentoId" class="text-danger"></span>
     </div>
 
+    <div class="col-12">
+        <button type="button" id="VerHorarios" class="btn btn-sm btn-outline-primary">Ver horários livres</button>
+        <span class="form-text ms-2">Próximos 7 dias, para o tipo de atendimento escolhido. Sem dentista escolhido, mostra todos.</span>
+        <div id="HorariosLivres" class="mt-2"></div>
+    </div>
+
     <div class="col-md-6">
         <label asp-for="Input.DuracaoMinutos" class="form-label">Duração (minutos)</label>
         <input asp-for="Input.DuracaoMinutos" id="Duracao" type="number" step="15" min="15" class="form-control"/>
@@ -90,7 +96,7 @@
     <partial name="_ValidationScriptsPartial"/>
     
     <script>
-    flatpickr("#DataHora", {
+    const calendario = flatpickr("#DataHora", {
         enableTime: true,
         dateFormat: "d/m/Y H:i",
         time_24hr: true,
@@ -121,5 +127,82 @@
 
     tipo.addEventListener("change", () => aplicarTipo(true));
     aplicarTipo(false);
+
+    // Horários livres: busca sem recarregar a página, e um clique preenche data, hora e dentista.
+    const dentista = document.getElementById("Input_ProfissionalId");
+    const painel = document.getElementById("HorariosLivres");
+
+    function mostrarAviso(texto, classe) {
+        painel.replaceChildren();
+        const aviso = document.createElement("div");
+        aviso.className = classe;
+        aviso.textContent = texto;
+        painel.appendChild(aviso);
+    }
+
+    async function buscarHorarios() {
+        if (!tipo.value) {
+            mostrarAviso("Escolha o tipo de atendimento primeiro: ele define a duração.", "text-danger");
+            return;
+        }
+
+        mostrarAviso("Buscando...", "text-muted");
+
+        const parametros = new URLSearchParams({ handler: "HorariosLivres", tipoAtendimentoId: tipo.value });
+        if (dentista.value) parametros.append("profissionalId", dentista.value);
+
+        const resposta = await fetch(`?${parametros}`);
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+            mostrarAviso(dados.erro ?? "Não foi possível buscar os horários.", "text-danger");
+            return;
+        }
+
+        if (dados.length === 0) {
+            mostrarAviso("Nenhum horário livre nos próximos 7 dias.", "text-muted");
+            return;
+        }
+
+        // Agrupa por dia, mantendo a ordem que veio do servidor (do mais cedo pro mais tarde).
+        const porDia = new Map();
+        for (const horario of dados) {
+            if (!porDia.has(horario.dia)) porDia.set(horario.dia, []);
+            porDia.get(horario.dia).push(horario);
+        }
+
+        painel.replaceChildren();
+        for (const [dia, horarios] of porDia) {
+            const grupo = document.createElement("div");
+            grupo.className = "mb-2";
+
+            const titulo = document.createElement("strong");
+            titulo.textContent = dia;
+            grupo.appendChild(titulo);
+
+            const botoes = document.createElement("div");
+            botoes.className = "d-flex flex-wrap gap-1 mt-1";
+
+            for (const horario of horarios) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "btn btn-sm btn-outline-secondary";
+                // textContent, e não innerHTML: o nome do dentista vem do banco e não pode virar HTML.
+                botao.textContent = dentista.value ? horario.hora : `${horario.hora} · ${horario.profissional}`;
+                botao.addEventListener("click", () => {
+                    calendario.setDate(horario.valor, true, "d/m/Y H:i");
+                    dentista.value = horario.profissionalId;
+                    painel.querySelectorAll(".btn-primary").forEach(b => b.className = "btn btn-sm btn-outline-secondary");
+                    botao.className = "btn btn-sm btn-primary";
+                });
+                botoes.appendChild(botao);
+            }
+
+            grupo.appendChild(botoes);
+            painel.appendChild(grupo);
+        }
+    }
+
+    document.getElementById("VerHorarios").addEventListener("click", buscarHorarios);
 </script>
 }
