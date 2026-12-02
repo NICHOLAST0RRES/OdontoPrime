@@ -31,6 +31,7 @@ builder.Services.Configure<OpcoesDaClinica>(builder.Configuration.GetSection(Opc
 builder.Services.AddSingleton<RelogioDaClinica>();
 builder.Services.AddSingleton<PoliticaDeLembrete>();
 builder.Services.AddScoped<BloqueioService>();
+builder.Services.AddScoped<AgendaService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     

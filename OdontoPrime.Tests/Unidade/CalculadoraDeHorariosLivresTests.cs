@@ -10,6 +10,7 @@ public class CalculadoraDeHorariosLivresTests
         var dia = new DateTime(2026, 10, 12, 0, 0, 0, DateTimeKind.Utc);
         return new Intervalo(dia + TimeSpan.Parse(inicio), dia + TimeSpan.Parse(fim));
     }
+    
 
     // ---------- trechos livres ----------
 
@@ -101,5 +102,35 @@ public class CalculadoraDeHorariosLivresTests
         var horarios = CalculadoraDeHorariosLivres.HorariosDeInicio([I("10:07", "11:00")], MeiaHora);
 
         Assert.Equal([H("10:15"), H("10:30")], horarios);   // 10:45 terminaria 11:15
+    }
+    
+    
+  //   cálculo completo, com antecedência
+  
+  
+  private static IReadOnlyList<DateTime> CalcularExemplo(string aPartirDe)
+      => CalculadoraDeHorariosLivres.Calcular(
+          [I("08:00", "12:00")],
+          [I("08:30", "09:00"), I("10:00", "11:00")],
+          MeiaHora,
+          H(aPartirDe));
+   
+
+    [Fact]
+    public void So_oferece_horarios_a_partir_da_antecedencia()
+    {
+        Assert.Equal([H("09:15"), H("09:30"), H("11:00"), H("11:15"), H("11:30")], CalcularExemplo("09:10"));
+    }
+
+    [Fact]
+    public void Horario_igual_a_antecedencia_entra()
+    {
+        Assert.Equal(H("09:15"), CalcularExemplo("09:15")[0]);
+    }
+
+    [Fact]
+    public void Depois_do_fim_da_jornada_nao_sobra_nada()
+    {
+        Assert.Empty(CalcularExemplo("12:00"));
     }
 }

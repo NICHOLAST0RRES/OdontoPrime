@@ -1,6 +1,6 @@
 namespace OdontoPrime.Domain.Models;
 
-public class CalculadoraDeHorariosLivres
+public static class CalculadoraDeHorariosLivres
 {
     public static IReadOnlyList<Intervalo> TrechosLivres(
         IReadOnlyList<Intervalo> jornadaDoDia,
@@ -43,5 +43,19 @@ public class CalculadoraDeHorariosLivres
     {
         var resto = instante.Ticks % Passo.Ticks;
         return resto == 0 ? instante : instante.AddTicks(Passo.Ticks - resto);
+    }
+    
+    //calcula os horarios disponiveis, excluindo 2h depois da hora atual pra evitar problemas
+    public static IReadOnlyList<DateTime> Calcular(
+        IReadOnlyList<Intervalo> jornadaDoDia,
+        IReadOnlyList<Intervalo> ocupados,
+        TimeSpan duracao,
+        DateTime aPartirDe)
+    {
+        var livres = TrechosLivres(jornadaDoDia, ocupados);
+
+        return HorariosDeInicio(livres, duracao)
+            .Where(inicio => inicio >= aPartirDe)
+            .ToList();
     }
 }
