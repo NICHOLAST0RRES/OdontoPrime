@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -14,15 +15,21 @@ public class CreateModel : PageModel
     private readonly IPacienteApiService _pacienteApiService;
     private readonly IProfissionalApiService _profissionalApiService;
     private readonly ITipoAtendimentoApiService _tipoAtendimentoApiService;
+    private readonly IAgendaApiService _agendaApiService;
     private readonly RelogioDaClinica _relogio;
+
+    // O botão "Ver horários livres" busca de hoje até 6 dias depois: uma semana.
+    private const int DiasDaBuscaNaTela = 7;
 
     public CreateModel(
         IConsultaApiService consultaApiService,
         IPacienteApiService pacienteApiService,
         IProfissionalApiService profissionalApiService,
         ITipoAtendimentoApiService tipoAtendimentoApiService,
+        IAgendaApiService agendaApiService,
         RelogioDaClinica relogio)
     {
+        _agendaApiService = agendaApiService;
         _consultaApiService = consultaApiService;
         _pacienteApiService = pacienteApiService;
         _profissionalApiService = profissionalApiService;
@@ -89,6 +96,36 @@ public class CreateModel : PageModel
 
         TempData["Mensagem"] = "Consulta agendada com sucesso.";
         return RedirectToPage("Index");
+    }
+
+    // Chamado pelo botão "Ver horários livres", com fetch, sem recarregar a página.
+    // Devolve a próxima semana já no horário da clínica: a conversão de fuso fica no servidor, não no navegador.
+    public async Task<IActionResult> OnGetHorariosLivresAsync(Guid? profissionalId, int tipoAtendimentoId)
+    {
+        var hoje = DateOnly.FromDateTime(_relogio.HojeNaClinica());
+        var resultado = await _agendaApiService.HorariosLivresAsync(
+            profissionalId, hoje, hoje.AddDays(DiasDaBuscaNaTela - 1), tipoAtendimentoId);
+
+        if (!resultado.Success)
+        {
+            return new JsonResult(new { erro = resultado.ErrorMessage }) { StatusCode = StatusCodes.Status400BadRequest };
+        }
+
+        var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+        var horarios = resultado.Data!.Select(h =>
+        {
+            var inicio = _relogio.ParaHorarioDaClinica(h.Inicio);
+            return new
+            {
+                profissionalId = h.ProfissionalId,
+                profissional = h.ProfissionalNome,
+                dia = inicio.ToString("ddd dd/MM", ptBr),     // "seg. 12/10": o título de cada grupo
+                hora = inicio.ToString("HH:mm"),               // o texto do botão
+                valor = inicio.ToString("dd/MM/yyyy HH:mm")    // o formato do campo "Data e hora"
+            };
+        });
+
+        return new JsonResult(horarios);
     }
 
     private async Task CarregarListasAsync()
