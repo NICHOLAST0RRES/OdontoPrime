@@ -297,7 +297,54 @@ dotnet test
 
 ## 🚀 Como executar
 
-### Pré-requisitos
+Há dois caminhos: **Docker**, para ver o sistema inteiro rodando com um comando, ou **desenvolvimento local**, para mexer no código.
+
+### Opção A — Docker (sistema completo)
+
+Sobe a API com as telas, o worker Java, o PostgreSQL e o RabbitMQ. Só precisa do Docker com o Compose v2: não é preciso instalar .NET, Java nem banco.
+
+```bash
+git clone https://github.com/NICHOLAST0RRES/OdontoPrime.git
+cd OdontoPrime
+docker compose up --build -d
+```
+
+A API aplica as migrations sozinha ao subir. Antes de cadastrar pacientes, insira os convênios (a tabela não tem seed):
+
+```bash
+docker compose exec postgres psql -U postgres -d ProjetoClinica \
+  -c 'INSERT INTO "Convenios" ("Nome") VALUES ($$Particular$$), ($$Unimed$$), ($$Amil$$);'
+```
+
+| Serviço | Imagem | Acesso pela máquina |
+|---|---|---|
+| `api` | construída deste repositório (`Dockerfile`) | http://localhost:8080 (telas) e http://localhost:8080/swagger |
+| `worker` | [`ghcr.io/nicholast0rres/ms-notificacao-clinica:1.0.0`](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica) | — (só consome eventos) |
+| `postgres` | `postgres:17`, com os bancos `ProjetoClinica` (API) e `notificacao` (worker) | `localhost:5433`, usuário `postgres`, senha `odontoprime` |
+| `rabbitmq` | `rabbitmq:3-management` | http://localhost:15673, usuário `admin`, senha `admin` |
+
+As portas do Postgres e do painel do RabbitMQ são diferentes das padrão (5432 e 15672) para não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container porque as telas chamam a API pelo endereço da própria requisição.
+
+Para ver um evento atravessar o sistema, marque uma consulta pela tela e acompanhe o worker:
+
+```bash
+docker compose logs -f worker
+```
+
+| Comando | Efeito |
+|---|---|
+| `docker compose ps` | Estado dos serviços (`postgres` e `rabbitmq` devem estar `healthy`) |
+| `docker compose logs api` | Logs da API |
+| `docker compose down` | Para tudo e **mantém** os dados (volume `odontoprime-dados`) |
+| `docker compose down -v` | Para tudo e **apaga** o banco |
+
+As senhas têm valores padrão para demonstração e podem ser trocadas pelas variáveis `POSTGRES_SENHA`, `RABBIT_USUARIO` e `RABBIT_SENHA` (no terminal ou num arquivo `.env` na raiz). Nenhuma configuração fica dentro das imagens: tudo entra por variável de ambiente.
+
+A versão do worker é fixa no `docker-compose.yml`: cada versão do OdontoPrime sobe com a versão do worker com que foi testada.
+
+### Opção B — Desenvolvimento local
+
+#### Pré-requisitos
 
 - [.NET SDK 10.0+](https://dotnet.microsoft.com/download)
 - Docker (PostgreSQL, RabbitMQ e testes de integração)
@@ -307,14 +354,14 @@ dotnet test
 dotnet tool install --global dotnet-ef
 ```
 
-### 1. Clonar o repositório
+#### 1. Clonar o repositório
 
 ```bash
 git clone https://github.com/NICHOLAST0RRES/OdontoPrime.git
 cd OdontoPrime
 ```
 
-### 2. Subir o PostgreSQL
+#### 2. Subir o PostgreSQL
 
 ```bash
 docker run --name clinica-postgres \
@@ -324,7 +371,7 @@ docker run --name clinica-postgres \
   -d postgres:16
 ```
 
-### 3. Subir o RabbitMQ
+#### 3. Subir o RabbitMQ
 
 ```bash
 docker compose -f OdontoPrime/local/docker-compose.yml up -d
@@ -334,7 +381,7 @@ Painel de gerenciamento: http://localhost:15672 (usuário `admin`, senha `admin`
 
 > Sem o RabbitMQ a aplicação continua funcionando: os eventos ficam pendentes na outbox e são publicados quando o broker voltar.
 
-### 4. Conferir a configuração
+#### 4. Conferir a configuração
 
 `OdontoPrime/appsettings.json`:
 
@@ -353,7 +400,7 @@ Painel de gerenciamento: http://localhost:15672 (usuário `admin`, senha `admin`
 }
 ```
 
-### 5. Aplicar as migrations
+#### 5. Aplicar as migrations
 
 ```bash
 cd OdontoPrime
@@ -362,7 +409,7 @@ dotnet ef database update
 
 Isso cria o schema (incluindo a `OutboxMensagens`) e popula `StatusConsulta` e `TipoProfissionais`.
 
-### 6. Popular os convênios
+#### 6. Popular os convênios
 
 A tabela `Convenios` não possui seed. Insira ao menos um registro antes de cadastrar pacientes:
 
@@ -370,7 +417,7 @@ A tabela `Convenios` não possui seed. Insira ao menos um registro antes de cada
 INSERT INTO "Convenios" ("Nome") VALUES ('Particular'), ('Unimed'), ('Amil');
 ```
 
-### 7. Rodar a aplicação
+#### 7. Rodar a aplicação
 
 ```bash
 dotnet run
