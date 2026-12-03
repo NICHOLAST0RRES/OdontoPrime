@@ -33,6 +33,17 @@ builder.Services.AddSingleton<PoliticaDeLembrete>();
 builder.Services.AddScoped<BloqueioService>();
 builder.Services.AddScoped<AgendaService>();
 
+builder.Services.AddSingleton<AuditoriaInterceptor>();
+builder.Services.AddSingleton<SoftDeleteInterceptor>();
+builder.Services.AddSingleton<TravaDaAgendaInterceptor>();
+
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+        .AddInterceptors(
+            sp.GetRequiredService<AuditoriaInterceptor>(),
+            sp.GetRequiredService<SoftDeleteInterceptor>(),
+            sp.GetRequiredService<TravaDaAgendaInterceptor>()));
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")).AddInterceptors(
