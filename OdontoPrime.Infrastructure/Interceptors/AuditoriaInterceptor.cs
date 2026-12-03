@@ -4,7 +4,8 @@ using OdontoPrime.Domain;
 
 namespace OdontoPrime.Infra.Interceptors;
 
-public class AuditoriaInterceptor :  SaveChangesInterceptor
+// Preenche CriadoEm e AtualizadoEm com o relógio da aplicação (o de teste, nos testes).
+public class AuditoriaInterceptor(TimeProvider relogio) : SaveChangesInterceptor
 {
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
@@ -17,7 +18,7 @@ public class AuditoriaInterceptor :  SaveChangesInterceptor
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
-        var agora = DateTime.UtcNow;
+        var agora = relogio.GetUtcNow().UtcDateTime;
 
         var entradas = context.ChangeTracker
             .Entries<IAuditavel>()

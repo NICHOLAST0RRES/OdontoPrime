@@ -90,6 +90,14 @@ public class ConsultaController : ControllerBase
         return resultado.Sucesso ? NoContent() : TraduzirErro(resultado);
     }
 
+    [HttpPost("{id}/falta")]
+    public async Task<IActionResult> MarcarFalta(Guid id)
+    {
+        var resultado = await _service.MarcarFaltaAsync(id);
+
+        return resultado.Sucesso ? NoContent() : TraduzirErro(resultado);
+    }
+
     private IActionResult TraduzirErro(Result resultado)
     {
         return resultado.TipoErro switch
