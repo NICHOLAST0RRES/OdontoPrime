@@ -29,15 +29,27 @@ public class AppDbContext : DbContext , IClinicaDbContext
             {
                 throw new HorarioOcupadoException(ex);
             }
-            catch (DbUpdateException ex) when (tentativa < tentativas && ex.InnerException is PostgresException
-                                               {
-                                                   SqlState: PostgresErrorCodes.DeadlockDetected
-                                               })
+            catch (Exception ex) when (tentativa < tentativas && EhDeadlock(ex))
             {
                 // O Postgres desfez a transação inteira pra quebrar o impasse. Tentar de novo é seguro:
                 // o EF mantém as entidades como novas, e a nova tentativa enxerga quem venceu.
+                // A espera aleatória evita que as vítimas colidam de novo no mesmo instante.
+                var espera = TimeSpan.FromMilliseconds(Random.Shared.Next(10, 50) * tentativa);
+                await Task.Delay(espera, cancellationToken);
             }
         }
+    }
+
+// O Npgsql trata deadlock como erro transitório e o embrulha numa InvalidOperationException,
+// por cima da DbUpdateException. Por isso procuramos o 40P01 em toda a cadeia.
+    private static bool EhDeadlock(Exception? ex)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected })
+                return true;
+        }
+        return false;
     }
     
     //ctor

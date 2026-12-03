@@ -166,9 +166,8 @@ public class ConsultaService
 
         try
         {
-            consulta.Cancelar();
-
             var agora = _relogio.AgoraUtc();
+            consulta.Cancelar(agora);
 
             _outbox.Adicionar(new ConsultaCancelada(
                 consulta.Id,
@@ -260,7 +259,7 @@ public class ConsultaService
 
         try
         {
-            consulta.MarcarComoRealizada();
+            consulta.MarcarComoRealizada(_relogio.AgoraUtc());
             await _context.SaveChangesAsync();
 
             return Result.Ok();
