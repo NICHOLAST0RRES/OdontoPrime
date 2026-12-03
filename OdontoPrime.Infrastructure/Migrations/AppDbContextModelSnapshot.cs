@@ -61,12 +61,18 @@ namespace OdontoPrime.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime>("AgendadaEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Ativo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
                     b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CanceladaEm")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CriadoEm")
@@ -274,6 +280,11 @@ namespace OdontoPrime.Migrations
                         {
                             Id = 3,
                             Nome = "Cancelada"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Nome = "Faltou"
                         });
                 });
 

@@ -20,6 +20,8 @@ public class Consulta :  IAuditavel, ISoftDelete
     public DateTime CriadoEm { get; private set; }
     public DateTime? AtualizadoEm { get; private set; }
     public bool Ativo { get; private set; }
+    public DateTime AgendadaEm { get; private set; }   // quando o paciente marcou
+    public DateTime? CanceladaEm { get; private set; }  // quando cancelou, se cancelou
     public DateTime? DeletadoEm { get; private set; }
     public DateTime? LembrarEm { get; private set; }
     public int TipoAtendimentoId { get; private set; }
@@ -57,6 +59,7 @@ public class Consulta :  IAuditavel, ISoftDelete
         StatusConsultaId = StatusConsulta.AgendadaId;
         Ativo = true;
         LembrarEm = lembrarEm;
+        AgendadaEm = agoraUtc;
     }
 
     public void Reagendar(DateTime novaDataHora , DateTime agoraUtc , DateTime? lembrarEm )
@@ -94,25 +97,32 @@ public class Consulta :  IAuditavel, ISoftDelete
         MotivoEncaixe = motivo.Trim();
     }
 
-    public void Cancelar()
+    public void Cancelar(DateTime agoraUtc)
     {
-        if (StatusConsultaId == StatusConsulta.RealizadaId)
-        {
-            throw new InvalidOperationException("Consulta realizada não pode ser cancelada.");
-        }
+        if (StatusConsultaId != StatusConsulta.AgendadaId)
+            throw new InvalidOperationException("Só consulta agendada pode ser cancelada.");
+
+        if (JaComecou(agoraUtc))
+            throw new InvalidOperationException("A consulta já começou: registre como realizada ou como falta.");
 
         StatusConsultaId = StatusConsulta.CanceladaId;
+        CanceladaEm = agoraUtc;
         LembrarEm = null;
     }
 
-    public void MarcarComoRealizada()
+    public void MarcarComoRealizada(DateTime agoraUtc)
     {
-        if (StatusConsultaId != StatusConsulta.AgendadaId)
-        {
-            throw new InvalidOperationException("Só consulta agendada pode ser marcada como realizada.");
-        }
+        ExigirAgendadaEJaComecada(agoraUtc, "realizada");
 
         StatusConsultaId = StatusConsulta.RealizadaId;
+        LembrarEm = null;
+    }
+
+    public void MarcarFalta(DateTime agoraUtc)
+    {
+        ExigirAgendadaEJaComecada(agoraUtc, "falta");
+
+        StatusConsultaId = StatusConsulta.FaltouId;
         LembrarEm = null;
     }
     
@@ -124,6 +134,18 @@ public class Consulta :  IAuditavel, ISoftDelete
     public void AtualizarObservacao(string? observacao)
     {
         Observacao = observacao;
+    }
+    
+    private bool JaComecou(DateTime agoraUtc) => agoraUtc >= DataHora;
+
+// Realizada e falta seguem a mesma regra: só consulta agendada, e só depois do início.
+    private void ExigirAgendadaEJaComecada(DateTime agoraUtc, string registro)
+    {
+        if (StatusConsultaId != StatusConsulta.AgendadaId)
+            throw new InvalidOperationException($"Só consulta agendada pode ser registrada como {registro}.");
+
+        if (!JaComecou(agoraUtc))
+            throw new InvalidOperationException($"A consulta ainda não começou: não dá pra registrar como {registro}.");
     }
 
     

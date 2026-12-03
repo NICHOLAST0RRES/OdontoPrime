@@ -19,9 +19,10 @@ public class StatusConsultaConfiguration : IEntityTypeConfiguration<StatusConsul
             .HasMaxLength(50);
 
         builder.HasData(
-            new StatusConsulta { Id = StatusConsulta.AgendadaId, Nome = "Agendada" },
-            new StatusConsulta { Id = StatusConsulta.RealizadaId, Nome = "Realizada" },
-            new StatusConsulta { Id = StatusConsulta.CanceladaId, Nome = "Cancelada" }
+                new StatusConsulta { Id = StatusConsulta.AgendadaId, Nome = "Agendada" },
+                new StatusConsulta { Id = StatusConsulta.RealizadaId, Nome = "Realizada" },
+                new StatusConsulta { Id = StatusConsulta.CanceladaId, Nome = "Cancelada" },
+                new StatusConsulta { Id = StatusConsulta.FaltouId, Nome = "Faltou" }
         );
     }
     
