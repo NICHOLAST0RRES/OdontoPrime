@@ -1,8 +1,73 @@
 @page
 @model OdontoPrime.Pages.Consultas.IndexModel
+@using OdontoPrime.Api.Dtos.Consulta
 @inject OdontoPrime.Application.RelogioDaClinica Relogio
 @{
     ViewData["Title"] = "Consultas";
+
+    // Uma linha da tabela. "aguardando" decide as ações:
+    // antes do início dá pra reagendar ou cancelar; depois, só registrar o desfecho.
+    // async porque a linha usa tag helpers (asp-page nos formulários): o Razor exige Task nesse caso.
+    async Task Linha(ConsultaResponseDTO consulta, bool aguardando)
+    {
+        var badge = consulta.Status switch
+        {
+            "Agendada" => "bg-primary",
+            "Realizada" => "bg-success",
+            "Faltou" => "bg-danger",
+            "Cancelada" => "bg-secondary",
+            _ => "bg-light text-dark"
+        };
+        <tr>
+            <td>@Relogio.ParaHorarioDaClinica(consulta.DataHora).ToString("dd/MM/yyyy HH:mm")–@Relogio.ParaHorarioDaClinica(consulta.Fim).ToString("HH:mm")</td>
+            <td>@consulta.PacienteNome</td>
+            <td>@consulta.ProfissionalNome</td>
+            <td>
+                @consulta.TipoAtendimento
+                @if (consulta.Encaixe)
+                {
+                    <span class="badge bg-warning text-dark" title="@consulta.MotivoEncaixe">Encaixe</span>
+                }
+            </td>
+            <td><span class="badge @badge">@consulta.Status</span></td>
+            <td>@(consulta.Observacao ?? "-")</td>
+            <td class="text-end">
+                @if (aguardando)
+                {
+                    <form method="post" asp-page-handler="Realizar" asp-route-id="@consulta.Id" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-success">Realizada</button>
+                    </form>
+                    <form method="post" asp-page-handler="Faltou" asp-route-id="@consulta.Id" class="d-inline"
+                          onsubmit="return confirm('Registrar falta do paciente?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Faltou</button>
+                    </form>
+                }
+                else if (consulta.Status == "Agendada")
+                {
+                    <a asp-page="Reagendar" asp-route-id="@consulta.Id" class="btn btn-sm btn-outline-secondary">Reagendar</a>
+                    <form method="post" asp-page-handler="Cancelar" asp-route-id="@consulta.Id" class="d-inline"
+                          onsubmit="return confirm('Cancelar esta consulta?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+
+    void Cabecalho()
+    {
+        <thead>
+        <tr>
+            <th>Horário</th>
+            <th>Paciente</th>
+            <th>Profissional</th>
+            <th>Tipo</th>
+            <th>Status</th>
+            <th>Observação</th>
+            <th class="text-end">Ações</th>
+        </tr>
+        </thead>
+    }
 }
 
 <div class="op-page-head">
@@ -27,67 +92,51 @@
 }
 else
 {
-    <div class="op-table-wrap">
-    <table class="table table-striped align-middle" id="tabela-consultas">
-        <thead>
-        <tr>
-            <th>Horário</th>
-            <th>Paciente</th>
-            <th>Profissional</th>
-            <th>Tipo</th>
-            <th>Status</th>
-            <th>Observação</th>
-            <th class="text-end">Ações</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var consulta in Model.Consultas)
-        {
-            var badge = consulta.Status switch
+    if (Model.AguardandoRegistro.Any())
+    {
+        <h2 class="h5 mt-2">
+            Aguardando registro
+            <span class="badge bg-warning text-dark">@Model.AguardandoRegistro.Count</span>
+        </h2>
+        <p class="text-muted small mb-2">Consultas que já começaram. Registre se foram realizadas ou se o paciente faltou.</p>
+        <div class="op-table-wrap mb-4">
+        <table class="table table-striped align-middle op-filtravel" id="tabela-aguardando">
+            @{ Cabecalho(); }
+            <tbody>
+            @foreach (var consulta in Model.AguardandoRegistro)
             {
-                "Agendada" => "bg-primary",
-                "Realizada" => "bg-success",
-                "Cancelada" => "bg-secondary",
-                _ => "bg-light text-dark"
-            };
-            <tr>
-                <td>@Relogio.ParaHorarioDaClinica(consulta.DataHora).ToString("dd/MM/yyyy HH:mm")–@Relogio.ParaHorarioDaClinica(consulta.Fim).ToString("HH:mm")</td>
-                <td>@consulta.PacienteNome</td>
-                <td>@consulta.ProfissionalNome</td>
-                <td>
-                    @consulta.TipoAtendimento
-                    @if (consulta.Encaixe)
-                    {
-                        <span class="badge bg-warning text-dark" title="@consulta.MotivoEncaixe">Encaixe</span>
-                    }
-                </td>
-                <td><span class="badge @badge">@consulta.Status</span></td>
-                <td>@(consulta.Observacao ?? "-")</td>
-                <td class="text-end">
-                    @if (consulta.Status == "Agendada")
-                    {
-                        <a asp-page="Reagendar" asp-route-id="@consulta.Id" class="btn btn-sm btn-outline-secondary">Reagendar</a>
-                        <form method="post" asp-page-handler="Realizar" asp-route-id="@consulta.Id" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-success">Realizar</button>
-                        </form>
-                        <form method="post" asp-page-handler="Cancelar" asp-route-id="@consulta.Id" class="d-inline"
-                              onsubmit="return confirm('Cancelar esta consulta?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
-                        </form>
-                    }
-                </td>
-            </tr>
+                await Linha(consulta, aguardando: true);
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+
+    if (Model.Demais.Any())
+    {
+        if (Model.AguardandoRegistro.Any())
+        {
+            <h2 class="h5">Demais consultas</h2>
         }
-        </tbody>
-    </table>
-    </div>
+        <div class="op-table-wrap">
+        <table class="table table-striped align-middle op-filtravel" id="tabela-consultas">
+            @{ Cabecalho(); }
+            <tbody>
+            @foreach (var consulta in Model.Demais)
+            {
+                await Linha(consulta, aguardando: false);
+            }
+            </tbody>
+        </table>
+        </div>
+    }
 }
 
 @section Scripts {
     <script>
         document.getElementById('filtro')?.addEventListener('input', function () {
             const termo = this.value.toLowerCase();
-            document.querySelectorAll('#tabela-consultas tbody tr').forEach(function (linha) {
+            document.querySelectorAll('.op-filtravel tbody tr').forEach(function (linha) {
                 linha.style.display = linha.textContent.toLowerCase().includes(termo) ? '' : 'none';
             });
         });
