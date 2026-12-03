@@ -14,6 +14,7 @@ public interface IConsultaApiService
     Task<ApiResult> ReagendarAsync(Guid id, DateTime novaDataHora, string? motivoEncaixe = null);
     Task<ApiResult> CancelarAsync(Guid id);
     Task<ApiResult> RealizarAsync(Guid id);
+    Task<ApiResult> MarcarFaltaAsync(Guid id);
 }
 
 
@@ -94,6 +95,17 @@ public class ConsultaApiClient : IConsultaApiService
         if (!response.IsSuccessStatusCode)
         {
             return ApiResult.Fail(await ApiErrorHelper.ExtractErrorMessageAsync(response));
+        }
+
+        return ApiResult.Ok();
+    }
+
+    public async Task<ApiResult> MarcarFaltaAsync(Guid id)
+    {
+        var response = await _client.PostAsync($"Consulta/{id}/falta", null);
+        if (!response.IsSuccessStatusCode)
+        {
+            return ApiResult.Fail(await ApiErrorHelper.ExtractErrorMessageAsync(response), response.StatusCode);
         }
 
         return ApiResult.Ok();

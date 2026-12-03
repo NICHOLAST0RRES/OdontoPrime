@@ -4,7 +4,7 @@ using OdontoPrime.Domain;
 
 namespace OdontoPrime.Infra.Interceptors;
 
-public class SoftDeleteInterceptor :  SaveChangesInterceptor
+public class SoftDeleteInterceptor(TimeProvider relogio) : SaveChangesInterceptor
 {
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
@@ -21,11 +21,13 @@ public class SoftDeleteInterceptor :  SaveChangesInterceptor
             .Entries<ISoftDelete>()
             .Where(e => e.State == EntityState.Deleted);
 
+        var agora = relogio.GetUtcNow().UtcDateTime;   // uma leitura só: todos os apagados no mesmo SaveChanges ganham a mesma hora
+
         foreach (var entrada in entradas)
         {
             entrada.State = EntityState.Modified;
             entrada.Property(nameof(ISoftDelete.Ativo)).CurrentValue = false;
-            entrada.Property(nameof(ISoftDelete.DeletadoEm)).CurrentValue = DateTime.UtcNow;
+            entrada.Property(nameof(ISoftDelete.DeletadoEm)).CurrentValue = agora;
         }
 
         return base.SavingChangesAsync(eventData, result, cancellationToken);

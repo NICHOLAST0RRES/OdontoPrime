@@ -270,6 +270,28 @@ public class ConsultaService
         }
     }
 
+    public async Task<Result> MarcarFaltaAsync(Guid id)
+    {
+        var consulta = await _context.Consultas.FirstOrDefaultAsync(c => c.Id == id);
+
+        if (consulta is null)
+        {
+            return Result.Falha("Consulta não encontrada.", TipoError.NaoEncontrado);
+        }
+
+        try
+        {
+            consulta.MarcarFalta(_relogio.AgoraUtc());
+            await _context.SaveChangesAsync();
+
+            return Result.Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Result.Falha(ex.Message, TipoError.Invalido);
+        }
+    }
+
     public Task<List<Consulta>> ListarAsync()
     {
         return QueryComIncludes()
