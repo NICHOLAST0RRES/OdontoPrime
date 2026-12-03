@@ -1,0 +1,65 @@
+name: odontoprime
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:-odontoprime}
+      POSTGRES_DB: ProjetoClinica
+    ports:
+      - "5433:5432"          # 5433 fora: não briga com o Postgres instalado na máquina
+    volumes:
+      - odontoprime-dados:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ProjetoClinica"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USUARIO:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_SENHA:-admin}
+    ports:
+      - "15673:15672"        # só o painel fica exposto; API e worker usam a rede interna
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    image: odontoprime-api
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=ProjetoClinica;Username=postgres;Password=${POSTGRES_SENHA:-odontoprime}"
+      RabbitMq__ConnectionString: "amqp://${RABBIT_USUARIO:-admin}:${RABBIT_SENHA:-admin}@rabbitmq:5672"
+      Banco__AplicarMigrationsNaSubida: "true"
+    ports:
+      - "8080:8080"          # mesma porta dentro e fora: as telas chamam a API pelo Host da requisição
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    image: ghcr.io/nicholast0rres/ms-notificacao-clinica:1.0.0
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/notificacao"
+      DB_USUARIO: postgres
+      DB_SENHA: ${POSTGRES_SENHA:-odontoprime}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      RABBIT_USUARIO: ${RABBIT_USUARIO:-admin}
+      RABBIT_SENHA: ${RABBIT_SENHA:-admin}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  odontoprime-dados:

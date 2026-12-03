@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +77,25 @@ builder.Services.AddScoped<IBloqueioApiService, BloqueioApiClient>();
 builder.Services.AddScoped<IAgendaApiService, AgendaApiClient>();
 
 var app = builder.Build();
+
+// No docker compose não há quem rode "dotnet ef": a API cria as tabelas ao subir.
+// Fora do compose (Rider, testes, produção) a configuração não existe e nada acontece.
+if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsNaSubida"))
+{
+    using var escopo = app.Services.CreateScope();
+    await escopo.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
+// A clínica é brasileira: as telas enviam datas como "04/12/2026 08:15".
+// Sem isso, quem decide como ler essa data é a cultura do sistema operacional do servidor:
+// pt-BR na máquina de desenvolvimento, invariante no container (onde vira 12 de abril).
+var ptBr = new CultureInfo("pt-BR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(ptBr),
+    SupportedCultures = [ptBr],
+    SupportedUICultures = [ptBr]
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

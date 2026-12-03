@@ -7,6 +7,7 @@
 
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     
   </PropertyGroup>
   
@@ -36,6 +37,12 @@
 
   <ItemGroup>
     <Folder Include="Contratos\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\.dockerignore">
+      <Link>.dockerignore</Link>
+    </Content>
   </ItemGroup>
   
 </Project>
