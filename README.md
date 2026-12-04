@@ -309,12 +309,16 @@ cd OdontoPrime
 docker compose up --build -d
 ```
 
-A API aplica as migrations sozinha ao subir. Antes de cadastrar pacientes, insira os convênios (a tabela não tem seed):
+A API aplica as migrations sozinha ao subir e, se o banco estiver vazio, cria uma **clínica de exemplo**: basta abrir http://localhost:8080.
 
-```bash
-docker compose exec postgres psql -U postgres -d ProjetoClinica \
-  -c 'INSERT INTO "Convenios" ("Nome") VALUES ($$Particular$$), ($$Unimed$$), ($$Amil$$);'
-```
+| Dado de exemplo | O que vem |
+|---|---|
+| Convênios | Particular, Unimed Odonto e Amil Dental |
+| Dentistas | 3, com jornadas diferentes (manhã, tarde e dia inteiro) e uma tarde bloqueada por congresso |
+| Pacientes | 30, com CPFs fictícios válidos |
+| Consultas | Duas semanas de histórico (realizadas, faltas e cancelamentos), a agenda das próximas duas semanas, um encaixe e, em dia útil, consultas de hoje aguardando registro |
+
+As datas partem do momento em que o sistema sobe, então a agenda de exemplo está sempre atual. Os dados de exemplo não geram eventos: para ver o worker em ação, marque uma consulta pela tela. Se o banco já tiver pacientes, nada é gerado; para recomeçar do zero, use `docker compose down -v`.
 
 | Serviço | Imagem | Acesso pela máquina |
 |---|---|---|

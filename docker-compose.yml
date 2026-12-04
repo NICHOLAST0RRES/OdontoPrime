@@ -38,6 +38,7 @@ services:
       ConnectionStrings__DefaultConnection: "Host=postgres;Database=ProjetoClinica;Username=postgres;Password=${POSTGRES_SENHA:-odontoprime}"
       RabbitMq__ConnectionString: "amqp://${RABBIT_USUARIO:-admin}:${RABBIT_SENHA:-admin}@rabbitmq:5672"
       Banco__AplicarMigrationsNaSubida: "true"
+      Banco__PopularDadosDeExemplo: "true"      # só gera se o banco não tiver pacientes
     ports:
       - "8080:8080"          # mesma porta dentro e fora: as telas chamam a API pelo Host da requisição
     depends_on:

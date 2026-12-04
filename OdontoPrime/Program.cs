@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using OdontoPrime.Application;
 using OdontoPrime.Data;
 using OdontoPrime.Data.Configurations;
+using OdontoPrime.Infra.Dados;
 using OdontoPrime.Infra.Interceptors;
 using OdontoPrime.Infra.Jobs;
 using OdontoPrime.Infra.Mensageria;
@@ -84,6 +85,15 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsNaSubida"))
 {
     using var escopo = app.Services.CreateScope();
     await escopo.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
+// Também só no compose: um banco vazio ganha uma clínica de exemplo (convênios, pacientes, dentistas e agenda).
+// Se já houver pacientes, o gerador não faz nada.
+if (app.Configuration.GetValue<bool>("Banco:PopularDadosDeExemplo"))
+{
+    using var escopo = app.Services.CreateScope();
+    var gerador = ActivatorUtilities.CreateInstance<GeradorDeDadosDeExemplo>(escopo.ServiceProvider);
+    await gerador.PopularSeVazioAsync();
 }
 
 // A clínica é brasileira: as telas enviam datas como "04/12/2026 08:15".
