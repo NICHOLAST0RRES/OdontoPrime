@@ -16,6 +16,8 @@ using OdontoPrime.Infra.Mensageria;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using OdontoPrime.Mappings;
 using OdontoPrime.Services;
+using ModelContextProtocol.AspNetCore;
+using OdontoPrime.Mpc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +37,11 @@ builder.Services.AddSingleton<RelogioDaClinica>();
 builder.Services.AddSingleton<PoliticaDeLembrete>();
 builder.Services.AddScoped<BloqueioService>();
 builder.Services.AddScoped<AgendaService>();
+
+// Servidor MCP: mais uma porta de entrada pros mesmos casos de uso.
+builder.Services.AddMcpServer()
+    .WithHttpTransport(opcoes => opcoes.SessionMode = HttpServerSessionMode.StatefulForInitializeClients)
+    .WithTools<FerramentasDaAgenda>();
 
 // Interceptors sem estado: uma instância pra aplicação inteira, criadas pelo contêiner.
 builder.Services.AddSingleton<AuditoriaInterceptor>();
@@ -116,6 +123,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+
+app.MapMcp("/mcp");
 
 app.UseSwagger();
 app.UseSwaggerUI();
