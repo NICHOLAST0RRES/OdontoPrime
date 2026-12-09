@@ -3,6 +3,9 @@ using ModelContextProtocol.Protocol;
 
 namespace OdontoPrime.Tests;
 
+
+
+
 [Collection(ColecaoDeIntegracao.Nome)]
 public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
 {
@@ -26,9 +29,9 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
 
         var resultado = await cliente.CallToolAsync("buscar_horarios_livres", new Dictionary<string, object?>
         {
-            ["data_inicial"] = "2026-10-12",
-            ["data_final"] = "2026-10-12",
-            ["tipo_atendimento"] = 1
+            ["dataInicial"] = "2026-10-12",
+            ["dataFinal"] = "2026-10-12",
+            ["tipoAtendimento"] = 1
         }, cancellationToken: Ct);
 
         Assert.True(resultado.IsError is null or false, Texto(resultado));
@@ -44,9 +47,9 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
 
         var resultado = await cliente.CallToolAsync("buscar_horarios_livres", new Dictionary<string, object?>
         {
-            ["data_inicial"] = "2026-10-12",
-            ["data_final"] = "2026-10-30",
-            ["tipo_atendimento"] = 1
+            ["dataInicial"] = "2026-10-12",
+            ["dataFinal"] = "2026-10-30",      // 19 dias: passa do limite de 7
+            ["tipoAtendimento"] = 1
         }, cancellationToken: Ct);
 
         Assert.True(resultado.IsError);
