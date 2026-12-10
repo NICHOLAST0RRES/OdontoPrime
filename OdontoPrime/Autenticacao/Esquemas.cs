@@ -7,4 +7,7 @@ public static class Esquemas
     public const string Telas = "Telas";
     public const string PoliticaDaRecepcao = "Recepcao";
     public const string NomeDoTokenNoCookie = "access_token";
+    
+    // Quem pode usar o servidor MCP: qualquer usuário da clínica com token JWT.
+    public const string PoliticaDoMcp = "UsuarioDaClinica";
 }
