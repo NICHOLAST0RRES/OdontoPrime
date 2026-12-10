@@ -71,9 +71,20 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 
 // As telas só abrem pra um funcionário logado pelo cookie.
 builder.Services.AddAuthorization(opcoes =>
+{
+    // As telas só abrem pra um funcionário logado pelo cookie.
     opcoes.AddPolicy(Esquemas.PoliticaDaRecepcao, politica => politica
         .AddAuthenticationSchemes(Esquemas.Telas)
-        .RequireRole(Perfis.Funcionario)));
+        .RequireRole(Perfis.Funcionario));
+
+    // O MCP atende funcionário e paciente, sempre por JWT (nunca pelo cookie das telas).
+    // O que cada perfil pode fazer é decidido dentro das ferramentas, a partir do token.
+    opcoes.AddPolicy(Esquemas.PoliticaDoMcp, politica => politica
+        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+        .RequireRole(Perfis.Funcionario, Perfis.Paciente));
+});
+
+
 builder.Services.AddSingleton<EmissorDeToken>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<AutenticacaoService>();
@@ -184,7 +195,7 @@ if (!app.Environment.IsDevelopment())
 
 app.MapControllers();
 
-app.MapMcp("/mcp");
+app.MapMcp("/mcp").RequireAuthorization(Esquemas.PoliticaDoMcp);
 
 app.UseSwagger();
 app.UseSwaggerUI();
