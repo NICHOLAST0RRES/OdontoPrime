@@ -311,6 +311,8 @@ docker compose up --build -d
 
 A API aplica as migrations sozinha ao subir e, se o banco estiver vazio, cria uma **clínica de exemplo**: basta abrir http://localhost:8080.
 
+As telas exigem login: entre com o usuário `recepcao` e a senha `odontoprime` (pode ser trocada pela variável `SENHA_RECEPCAO`). A API REST exige um token JWT, obtido em `POST /Autenticacao/login`.
+
 | Dado de exemplo | O que vem |
 |---|---|
 | Convênios | Particular, Unimed Odonto e Amil Dental |

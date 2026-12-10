@@ -48,7 +48,18 @@ builder.Services.AddOptions<OpcoesDeAutenticacao>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+// Dois esquemas: JWT pra API (padrão) e cookie pras telas da recepção.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer()
+    .AddCookie(Esquemas.Telas, cookie =>
+    {
+        cookie.LoginPath = "/Login";
+        cookie.AccessDeniedPath = "/Login";
+        cookie.Cookie.Name = "OdontoPrime.Recepcao";
+        cookie.Cookie.HttpOnly = true;                 // o JavaScript da página não lê o cookie
+        cookie.Cookie.SameSite = SameSiteMode.Lax;
+        cookie.SlidingExpiration = false;              // vence junto com o token guardado dentro dele
+    });
 
 // Configurado depois, com as opções e o relógio vindos do contêiner (nos testes, o relógio de teste).
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -58,7 +69,11 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         jwt.TokenValidationParameters = EmissorDeToken.ParametrosDeValidacao(opcoes.Value, relogio);
     });
 
-builder.Services.AddAuthorization();
+// As telas só abrem pra um funcionário logado pelo cookie.
+builder.Services.AddAuthorization(opcoes =>
+    opcoes.AddPolicy(Esquemas.PoliticaDaRecepcao, politica => politica
+        .AddAuthenticationSchemes(Esquemas.Telas)
+        .RequireRole(Perfis.Funcionario)));
 builder.Services.AddSingleton<EmissorDeToken>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<AutenticacaoService>();
@@ -92,7 +107,14 @@ builder.Services.AddHostedService<ManutencaoDaOutbox>();
 
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+// Todas as telas exigem login, menos o próprio login e as páginas de erro e privacidade.
+builder.Services.AddRazorPages(opcoes =>
+{
+    opcoes.Conventions.AuthorizeFolder("/", Esquemas.PoliticaDaRecepcao);
+    opcoes.Conventions.AllowAnonymousToPage("/Login");
+    opcoes.Conventions.AllowAnonymousToPage("/Error");
+    opcoes.Conventions.AllowAnonymousToPage("/Privacy");
+});
 
 // HttpClient usado pelas Razor Pages para consumir a própria API (mesmo processo).
 // O BaseAddress é montado a partir da requisição atual, então funciona em qualquer porta/host/ambiente.
@@ -101,7 +123,8 @@ builder.Services.AddHttpClient("Api", (sp, client) =>
 {
     var httpContext = sp.GetRequiredService<IHttpContextAccessor>().HttpContext!;
     client.BaseAddress = new Uri($"{httpContext.Request.Scheme}://{httpContext.Request.Host}");
-});
+}).AddHttpMessageHandler<RepassarTokenDaTela>();   // cada chamada leva o token da recepção logada
+builder.Services.AddTransient<RepassarTokenDaTela>();
 
 builder.Services.AddScoped<IPacienteApiService, PacienteApiClient>();
 builder.Services.AddScoped<IProfissionalApiService, ProfissionalApiClient>();

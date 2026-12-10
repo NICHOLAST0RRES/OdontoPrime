@@ -39,6 +39,8 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="navbar-collapse collapse" id="mainNav">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
                 <ul class="navbar-nav ms-auto align-items-md-center">
                     <li class="nav-item">
                         <a class="nav-link @(currentPage.Equals("/Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-area="" asp-page="/Index">Início</a>
@@ -52,7 +54,14 @@
                     <li class="nav-item">
                         <a class="nav-link @NavActive("/Consultas")" asp-area="" asp-page="/Consultas/Index">Consultas</a>
                     </li>
+                    <li class="nav-item ms-md-3">
+                        <form method="post" asp-area="" asp-page="/Login" asp-page-handler="Sair" class="d-flex align-items-center gap-2">
+                            <span class="small text-muted">@User.Identity?.Name</span>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Sair</button>
+                        </form>
+                    </li>
                 </ul>
+                }
             </div>
         </div>
     </nav>
