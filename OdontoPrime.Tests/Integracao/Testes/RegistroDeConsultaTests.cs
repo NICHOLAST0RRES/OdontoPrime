@@ -73,7 +73,7 @@ public class RegistroDeConsultaTests(InfraDeTeste infra) : TesteDeIntegracao(inf
     {
         var consultaId = await AgendarConsultaAsync();
         Relogio.Ajustar(DepoisDoInicio);
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsync($"Consulta/{consultaId}/falta", null, Ct);
 
@@ -85,7 +85,7 @@ public class RegistroDeConsultaTests(InfraDeTeste infra) : TesteDeIntegracao(inf
     public async Task Falta_antes_do_inicio_pela_api_devolve_400()
     {
         var consultaId = await AgendarConsultaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsync($"Consulta/{consultaId}/falta", null, Ct);
 

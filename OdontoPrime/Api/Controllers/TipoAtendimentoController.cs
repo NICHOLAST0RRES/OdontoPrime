@@ -2,9 +2,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OdontoPrime.Api.Dtos.TipoAtendimento;
 using OdontoPrime.Data;
+using Microsoft.AspNetCore.Authorization;
+using OdontoPrime.Autenticacao;
 
 namespace OdontoPrime.Api.Controllers;
 
+[Authorize(Roles = Perfis.Funcionario)]
 [ApiController]
 [Route("[controller]")]
 public class TipoAtendimentoController : ControllerBase

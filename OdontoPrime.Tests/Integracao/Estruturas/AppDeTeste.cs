@@ -21,6 +21,9 @@ public class AppDeTeste(string postgres, string rabbitMq, RelogioDeTeste relogio
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = postgres,
+                ["Autenticacao:ChaveDeAssinatura"] = "chave-so-pra-testes-com-mais-de-32-caracteres",
+                // Os testes não usam o user-secrets da máquina: sem senha, o usuário inicial não é criado.
+                ["Autenticacao:SenhaDoUsuarioInicial"] = "",
                 ["RabbitMq:ConnectionString"] = rabbitMq
             }));
 

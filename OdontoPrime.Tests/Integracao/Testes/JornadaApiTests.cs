@@ -14,7 +14,7 @@ public class JornadaApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Jornada_salva_pela_api_volta_igual()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
         List<PeriodoDeTrabalhoDTO> enviada =
         [
             new() { Dia = DayOfWeek.Monday, Inicio = new TimeOnly(8, 0), Fim = new TimeOnly(12, 0) },
@@ -32,7 +32,7 @@ public class JornadaApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Jornada_invalida_e_recusada_e_mantem_a_anterior()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();   // começa com a jornada ampla: 7 períodos
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
         List<PeriodoDeTrabalhoDTO> sobreposta =
         [
             new() { Dia = DayOfWeek.Monday, Inicio = new TimeOnly(8, 0), Fim = new TimeOnly(12, 0) },

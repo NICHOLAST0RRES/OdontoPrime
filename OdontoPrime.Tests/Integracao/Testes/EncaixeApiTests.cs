@@ -18,7 +18,7 @@ public class EncaixeApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Fora_da_jornada_sem_motivo_devolve_422()
     {
         var (pacienteId, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsJsonAsync("Consulta", NovaConsulta(pacienteId, dentistaId, motivoEncaixe: null), Ct);
 
@@ -29,7 +29,7 @@ public class EncaixeApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Fora_da_jornada_com_motivo_cria_encaixe()
     {
         var (pacienteId, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsJsonAsync("Consulta", NovaConsulta(pacienteId, dentistaId, "Dor forte"), Ct);
         var criada = await resposta.Content.ReadFromJsonAsync<ConsultaResponseDTO>(Ct);
@@ -44,7 +44,7 @@ public class EncaixeApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     {
         var (pacienteId, dentistaId) = await CriarPacienteEDentistaAsync();
         var consultaId = await AgendarAsync(pacienteId, dentistaId, NaClinica(10, 12, 10));
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var semMotivo = await api.PutAsJsonAsync($"Consulta/{consultaId}/reagendar",
             new ReagendarConsultaDTO { NovaDataHora = ForaDaJornadaUtc }, Ct);

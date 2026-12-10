@@ -1,6 +1,8 @@
+using System.Net.Http.Headers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OdontoPrime.Application;
+using OdontoPrime.Autenticacao;
 using OdontoPrime.Data;
 using OdontoPrime.Domain.Models;
 using OdontoPrime.Infra.Jobs;
@@ -25,7 +27,7 @@ public abstract class TesteDeIntegracao(InfraDeTeste infra) : IAsyncLifetime
         var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
 
         await db.Database.ExecuteSqlRawAsync(
-            """TRUNCATE "OutboxMensagens", "Consultas", "Bloqueios", "Pacientes", "Profissionais", "Convenios" RESTART IDENTITY CASCADE""",
+            """TRUNCATE "OutboxMensagens", "Consultas", "Bloqueios", "Pacientes", "Profissionais", "Convenios", "Usuarios" RESTART IDENTITY CASCADE""",
             Ct);
 
         Relogio.Ajustar(NaClinica(10, 9, 10)); // padrão: sexta, 09/10, 10h em Salvador
@@ -131,6 +133,23 @@ public abstract class TesteDeIntegracao(InfraDeTeste infra) : IAsyncLifetime
 
         return await db.Consultas.AsNoTracking().SingleAsync(c => c.Id == id, Ct);
     }
+    
+    // Cliente HTTP já autenticado como a recepção, com token emitido no relógio de teste.
+
+    
+    protected HttpClient ClienteDeFuncionario()
+    {
+        var emissor = Infra.App.Services.GetRequiredService<EmissorDeToken>();
+        return ClienteCom(emissor.ParaFuncionario(Guid.NewGuid(), "Recepção de teste").Token);
+    }
+    
+    protected HttpClient ClienteCom(string token)
+    {
+        var cliente = Infra.App.CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return cliente;
+    }
+    
 
 
 }
