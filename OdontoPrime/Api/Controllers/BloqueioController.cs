@@ -2,10 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using OdontoPrime.Api.Dtos.Bloqueio;
 using OdontoPrime.Application;
 using OdontoPrime.Domain.Models;
+using Microsoft.AspNetCore.Authorization;
+using OdontoPrime.Autenticacao;
 
 namespace OdontoPrime.Api.Controllers;
 
 // Só traduz HTTP: as regras (só dentista, período válido, sem consulta agendada no período) estão no BloqueioService.
+[Authorize(Roles = Perfis.Funcionario)]
 [ApiController]
 [Route("[controller]")]
 public class BloqueioController : ControllerBase

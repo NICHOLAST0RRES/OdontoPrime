@@ -2,10 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OdontoPrime.Api.Dtos.Agenda;
 using OdontoPrime.Application;
+using Microsoft.AspNetCore.Authorization;
+using OdontoPrime.Autenticacao;
 
 namespace OdontoPrime.Api.Controllers;
 
 // Só traduz HTTP: as regras (limite de dias, antecedência, poucas consultas ao banco) estão no AgendaService.
+[Authorize(Roles = Perfis.Funcionario)]
 [ApiController]
 [Route("[controller]")]
 public class AgendaController : ControllerBase

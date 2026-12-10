@@ -5,6 +5,8 @@ namespace OdontoPrime.Application;
 
 public interface IClinicaDbContext
 {
+    
+    DbSet<Usuario> Usuarios { get; }
     DbSet<Paciente> Pacientes { get; }
     DbSet<Profissional> Profissionais { get; }
     DbSet<Consulta> Consultas { get; }

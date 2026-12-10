@@ -5,9 +5,11 @@ using OdontoPrime.Api.Dtos.Consulta;
 using OdontoPrime.Application;
 using OdontoPrime.Data;
 using OdontoPrime.Domain.Models;
+using Microsoft.AspNetCore.Authorization;
+using OdontoPrime.Autenticacao;
 
 namespace OdontoPrime.Api.Controllers;
-
+[Authorize(Roles = Perfis.Funcionario)]
 [ApiController]
 [Route("[controller]")]
 public class ConsultaController : ControllerBase

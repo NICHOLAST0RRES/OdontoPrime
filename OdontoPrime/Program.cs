@@ -18,6 +18,11 @@ using OdontoPrime.Mappings;
 using OdontoPrime.Services;
 using ModelContextProtocol.AspNetCore;
 using OdontoPrime.Mpc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using OdontoPrime.Autenticacao;
+using OdontoPrime.Domain.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +42,29 @@ builder.Services.AddSingleton<RelogioDaClinica>();
 builder.Services.AddSingleton<PoliticaDeLembrete>();
 builder.Services.AddScoped<BloqueioService>();
 builder.Services.AddScoped<AgendaService>();
+
+builder.Services.AddOptions<OpcoesDeAutenticacao>()
+    .Bind(builder.Configuration.GetSection(OpcoesDeAutenticacao.Secao))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
+// Configurado depois, com as opções e o relógio vindos do contêiner (nos testes, o relógio de teste).
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<OpcoesDeAutenticacao>, TimeProvider>((jwt, opcoes, relogio) =>
+    {
+        jwt.MapInboundClaims = false;
+        jwt.TokenValidationParameters = EmissorDeToken.ParametrosDeValidacao(opcoes.Value, relogio);
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddSingleton<EmissorDeToken>();
+builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddScoped<AutenticacaoService>();
+
+
+
 
 // Servidor MCP: mais uma porta de entrada pros mesmos casos de uso.
 builder.Services.AddMcpServer()
@@ -103,6 +131,15 @@ if (app.Configuration.GetValue<bool>("Banco:PopularDadosDeExemplo"))
     await gerador.PopularSeVazioAsync();
 }
 
+// Banco sem usuários: cria a "recepcao" com a senha da configuração. Sem senha configurada, não faz nada.
+using (var escopo = app.Services.CreateScope())
+{
+    var senha = app.Configuration[$"{OpcoesDeAutenticacao.Secao}:SenhaDoUsuarioInicial"];
+    await escopo.ServiceProvider.GetRequiredService<AutenticacaoService>().GarantirUsuarioInicialAsync(senha);
+}
+
+
+
 // A clínica é brasileira: as telas enviam datas como "04/12/2026 08:15".
 // Sem isso, quem decide como ler essa data é a cultura do sistema operacional do servidor:
 // pt-BR na máquina de desenvolvimento, invariante no container (onde vira 12 de abril).
@@ -133,6 +170,8 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+// Primeiro descobre quem é (lê o token), depois decide o que pode fazer.
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

@@ -18,7 +18,7 @@ public class BloqueioApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Bloqueio_criado_pela_api_aparece_na_lista()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsJsonAsync("Bloqueio", NovoBloqueio(dentistaId), Ct);
         var lista = await api.GetFromJsonAsync<List<BloqueioResponseDTO>>($"Bloqueio?profissionalId={dentistaId}", Ct);
@@ -35,7 +35,7 @@ public class BloqueioApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     {
         var (pacienteId, dentistaId) = await CriarPacienteEDentistaAsync();
         await AgendarAsync(pacienteId, dentistaId, NaClinica(10, 20, 10));
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.PostAsJsonAsync("Bloqueio", NovoBloqueio(dentistaId), Ct);
 
@@ -46,7 +46,7 @@ public class BloqueioApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Bloqueio_removido_sai_da_lista()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
         await api.PostAsJsonAsync("Bloqueio", NovoBloqueio(dentistaId), Ct);
         var criado = (await api.GetFromJsonAsync<List<BloqueioResponseDTO>>($"Bloqueio?profissionalId={dentistaId}", Ct))!.Single();
 

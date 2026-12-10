@@ -76,6 +76,9 @@ public class AppDbContext : DbContext , IClinicaDbContext
     }
     
     // tables 
+
+    
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
     
     public DbSet<Paciente> Pacientes => Set<Paciente>();
     

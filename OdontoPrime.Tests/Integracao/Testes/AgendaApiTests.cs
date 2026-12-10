@@ -18,7 +18,7 @@ public class AgendaApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Devolve_os_horarios_livres_em_utc()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var horarios = await api.GetFromJsonAsync<List<HorarioLivreResponseDTO>>(
             $"Agenda/horarios-livres?profissionalId={dentistaId}&de=2026-10-12&ate=2026-10-12&tipoAtendimentoId={Avaliacao}", Ct);
@@ -32,7 +32,7 @@ public class AgendaApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Busca_acima_do_limite_devolve_400()
     {
         var (_, dentistaId) = await CriarPacienteEDentistaAsync();
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.GetAsync(
             $"Agenda/horarios-livres?profissionalId={dentistaId}&de=2026-10-12&ate=2026-11-12&tipoAtendimentoId={Avaliacao}", Ct);
@@ -43,7 +43,7 @@ public class AgendaApiTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     [Fact]
     public async Task Sem_data_inicial_devolve_400()
     {
-        var api = Infra.App.CreateClient();
+        var api = ClienteDeFuncionario();
 
         var resposta = await api.GetAsync($"Agenda/horarios-livres?ate=2026-10-12&tipoAtendimentoId={Avaliacao}", Ct);
 
