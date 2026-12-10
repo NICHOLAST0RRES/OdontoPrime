@@ -39,6 +39,8 @@ services:
       RabbitMq__ConnectionString: "amqp://${RABBIT_USUARIO:-admin}:${RABBIT_SENHA:-admin}@rabbitmq:5672"
       Banco__AplicarMigrationsNaSubida: "true"
       Banco__PopularDadosDeExemplo: "true"      # só gera se o banco não tiver pacientes
+      Autenticacao__ChaveDeAssinatura: "${CHAVE_JWT:-chave-de-demonstracao-troque-em-producao-0123456789}"
+      Autenticacao__SenhaDoUsuarioInicial: "${SENHA_RECEPCAO:-odontoprime}"
     ports:
       - "8080:8080"          # mesma porta dentro e fora: as telas chamam a API pelo Host da requisição
     depends_on:
