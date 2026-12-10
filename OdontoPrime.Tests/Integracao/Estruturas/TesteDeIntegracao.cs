@@ -66,6 +66,20 @@ public abstract class TesteDeIntegracao(InfraDeTeste infra) : IAsyncLifetime
         return (paciente.Id, dentista.Id);
     }
 
+    // Um segundo paciente (João), no convênio já criado por CriarPacienteEDentistaAsync.
+    // Serve pros testes de escopo: um paciente tentando ver ou mexer nas consultas do outro.
+    protected async Task<Guid> CriarSegundoPacienteAsync()
+    {
+        using var escopo = NovoEscopo();
+        var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+        var convenioId = await db.Convenios.Select(c => c.Id).FirstAsync(Ct);
+
+        var joao = new Paciente("João Outro", "11144477735", "71999991111", "joao@teste.com", convenioId);
+        db.Pacientes.Add(joao);
+        await db.SaveChangesAsync(Ct);
+        return joao.Id;
+    }
+
     protected async Task<Guid> AgendarAsync(Guid pacienteId, Guid dentistaId, DateTimeOffset dataHora)
     {
         

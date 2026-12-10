@@ -1,8 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using OdontoPrime.Data;
-using OdontoPrime.Domain.Models;
-
 namespace OdontoPrime.Tests;
 
 // Função: testar as ferramentas MCP de consulta com dois pacientes (Maria e João) e tokens diferentes.
@@ -97,23 +92,11 @@ public class FerramentasDeConsultaTests(InfraDeTeste infra) : TesteDeIntegracao(
     private async Task<(Guid Maria, Guid Joao, Guid ConsultaDaMaria, Guid ConsultaDoJoao)> PrepararAsync()
     {
         var (maria, dentista) = await CriarPacienteEDentistaAsync();
-        var joao = await CriarJoaoAsync();
+        var joao = await CriarSegundoPacienteAsync();
 
         var consultaDaMaria = await AgendarAsync(maria, dentista, NaClinica(10, 12, 9));
         var consultaDoJoao = await AgendarAsync(joao, dentista, NaClinica(10, 12, 11));
 
         return (maria, joao, consultaDaMaria, consultaDoJoao);
-    }
-
-    private async Task<Guid> CriarJoaoAsync()
-    {
-        using var escopo = NovoEscopo();
-        var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
-        var convenioId = await db.Convenios.Select(c => c.Id).FirstAsync(Ct);
-
-        var joao = new Paciente("João Outro", "11144477735", "71999991111", "joao@teste.com", convenioId);
-        db.Pacientes.Add(joao);
-        await db.SaveChangesAsync(Ct);
-        return joao.Id;
     }
 }
