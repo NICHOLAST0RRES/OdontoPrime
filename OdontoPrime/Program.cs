@@ -16,6 +16,7 @@ using OdontoPrime.Infra.Mensageria;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using OdontoPrime.Mappings;
 using OdontoPrime.Services;
+using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
 using OdontoPrime.Mpc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -97,7 +98,20 @@ builder.Services.AddScoped<UsuarioDaRequisicao>();   // quem está chamando, lid
 builder.Services.AddMcpServer()
     .WithHttpTransport(opcoes => opcoes.SessionMode = HttpServerSessionMode.StatefulForInitializeClients)
     .WithTools<FerramentasDaAgenda>()
-    .WithTools<FerramentasDeConsulta>();
+    .WithTools<FerramentasDeConsulta>()
+    // Toda chamada de ferramenta passa por aqui: os erros viram mensagens que o modelo entende.
+    .WithRequestFilters(filtros => filtros.AddCallToolFilter(proximo => async (contexto, ct) =>
+    {
+        try
+        {
+            return await proximo(contexto, ct);
+        }
+        // Cancelamento e erro de protocolo seguem o caminho normal do SDK.
+        catch (Exception ex) when (ex is not OperationCanceledException and not McpProtocolException)
+        {
+            return TradutorDeErrosDoMcp.Traduzir(ex, contexto.Params?.Name, contexto.Services);
+        }
+    }));
 
 // Interceptors sem estado: uma instância pra aplicação inteira, criadas pelo contêiner.
 builder.Services.AddSingleton<AuditoriaInterceptor>();
