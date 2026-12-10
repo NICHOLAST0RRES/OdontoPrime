@@ -88,6 +88,7 @@ builder.Services.AddAuthorization(opcoes =>
 builder.Services.AddSingleton<EmissorDeToken>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<AutenticacaoService>();
+builder.Services.AddScoped<UsuarioDaRequisicao>();   // quem está chamando, lido do token (usado pelas ferramentas MCP)
 
 
 
@@ -95,7 +96,8 @@ builder.Services.AddScoped<AutenticacaoService>();
 // Servidor MCP: mais uma porta de entrada pros mesmos casos de uso.
 builder.Services.AddMcpServer()
     .WithHttpTransport(opcoes => opcoes.SessionMode = HttpServerSessionMode.StatefulForInitializeClients)
-    .WithTools<FerramentasDaAgenda>();
+    .WithTools<FerramentasDaAgenda>()
+    .WithTools<FerramentasDeConsulta>();
 
 // Interceptors sem estado: uma instância pra aplicação inteira, criadas pelo contêiner.
 builder.Services.AddSingleton<AuditoriaInterceptor>();

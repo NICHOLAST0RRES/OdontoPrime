@@ -1,9 +1,5 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.Client;
-using ModelContextProtocol.Protocol;
-using OdontoPrime.Autenticacao;
 
 namespace OdontoPrime.Tests;
 
@@ -18,7 +14,7 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     [Fact]
     public async Task Lista_as_ferramentas_da_agenda()
     {
-        await using var cliente = await ConectarAsync(ClienteDeFuncionario());
+        await using var cliente = await ConectarMcpAsync(ClienteDeFuncionario());
 
         var ferramentas = await cliente.ListToolsAsync(cancellationToken: Ct);
 
@@ -31,7 +27,7 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Horarios_livres_vem_no_fuso_da_clinica()
     {
         await CriarPacienteEDentistaAsync();   // dentista com jornada ampla
-        await using var cliente = await ConectarAsync(ClienteDeFuncionario());
+        await using var cliente = await ConectarMcpAsync(ClienteDeFuncionario());
 
         var resultado = await cliente.CallToolAsync("buscar_horarios_livres", new Dictionary<string, object?>
         {
@@ -49,7 +45,7 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     [Fact]
     public async Task Busca_longa_demais_devolve_erro_legivel()
     {
-        await using var cliente = await ConectarAsync(ClienteDeFuncionario());
+        await using var cliente = await ConectarMcpAsync(ClienteDeFuncionario());
 
         var resultado = await cliente.CallToolAsync("buscar_horarios_livres", new Dictionary<string, object?>
         {
@@ -79,26 +75,10 @@ public class ServidorMcpTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Paciente_com_token_lista_as_ferramentas()
     {
         var (pacienteId, _) = await CriarPacienteEDentistaAsync();
-        var token = Infra.App.Services.GetRequiredService<EmissorDeToken>().ParaPaciente(pacienteId).Token;
-        await using var cliente = await ConectarAsync(ClienteCom(token));
+        await using var cliente = await ConectarMcpAsync(ClienteDePaciente(pacienteId));
 
         var ferramentas = await cliente.ListToolsAsync(cancellationToken: Ct);
 
         Assert.Contains(ferramentas, f => f.Name == "buscar_horarios_livres");
     }
-
-    // ---------- Apoio ----------
-
-    // Recebe o HttpClient já com (ou sem) token: quem chama decide com que identidade conectar.
-    private async Task<McpClient> ConectarAsync(HttpClient http)
-    {
-        var transporte = new HttpClientTransport(
-            new HttpClientTransportOptions { Endpoint = new Uri(http.BaseAddress!, "/mcp") },
-            http);
-
-        return await McpClient.CreateAsync(transporte, cancellationToken: Ct);
-    }
-
-    private static string Texto(CallToolResult resultado)
-        => string.Concat(resultado.Content.OfType<TextContentBlock>().Select(c => c.Text));
 }

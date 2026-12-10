@@ -1,6 +1,8 @@
 using System.Net.Http.Headers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using OdontoPrime.Application;
 using OdontoPrime.Autenticacao;
 using OdontoPrime.Data;
@@ -149,6 +151,23 @@ public abstract class TesteDeIntegracao(InfraDeTeste infra) : IAsyncLifetime
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
     }
+
+    // Cliente HTTP com o token de um paciente: o escopo dele vem do token, como em produção.
+    protected HttpClient ClienteDePaciente(Guid pacienteId)
+        => ClienteCom(Infra.App.Services.GetRequiredService<EmissorDeToken>().ParaPaciente(pacienteId).Token);
+
+    // Conecta no /mcp com a identidade do HttpClient recebido.
+    protected async Task<McpClient> ConectarMcpAsync(HttpClient http)
+    {
+        var transporte = new HttpClientTransport(
+            new HttpClientTransportOptions { Endpoint = new Uri(http.BaseAddress!, "/mcp") },
+            http);
+
+        return await McpClient.CreateAsync(transporte, cancellationToken: Ct);
+    }
+
+    protected static string Texto(CallToolResult resultado)
+        => string.Concat(resultado.Content.OfType<TextContentBlock>().Select(c => c.Text));
     
 
 
