@@ -7,6 +7,7 @@
 *Gestão de clínica odontológica com agenda à prova de conflito, mensageria confiável e um servidor MCP pra IA operar a agenda com segurança.*
 
 [![Testes](https://github.com/NICHOLAST0RRES/OdontoPrime/actions/workflows/testes.yml/badge.svg)](https://github.com/NICHOLAST0RRES/OdontoPrime/actions/workflows/testes.yml)
+[![Último commit](https://img.shields.io/github/last-commit/NICHOLAST0RRES/OdontoPrime?label=%C3%BAltimo%20commit)](https://github.com/NICHOLAST0RRES/OdontoPrime/commits/main)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?logo=rabbitmq&logoColor=white)
@@ -48,6 +49,10 @@ O OdontoPrime é o sistema de uma clínica odontológica fictícia, feito como p
 ```
 
 A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmos casos de uso**. Nenhuma delas tem regra de negócio própria.
+
+### Stack
+
+<a href="https://skillicons.dev"><img alt="C#, .NET, Java, Spring Boot, PostgreSQL, RabbitMQ, Docker e GitHub Actions" src="https://skillicons.dev/icons?i=cs,dotnet,java,spring,postgres,rabbitmq,docker,githubactions"></a>
 
 ### Destaques
 
