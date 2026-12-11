@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" font-family="Segoe UI, Ubuntu, 'Helvetica Neue', Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Padrão API client: Razor Pages puro, Angular com API e o modelo híbrido do OdontoPrime</title>
+<defs>
+<marker id="ponta-seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+<marker id="ponta-laranja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8770c"/></marker>
+</defs>
+<rect width="1100" height="700" fill="#ffffff"/>
+<text x="185" y="38" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="middle">1. Razor Pages puro</text>
+<rect x="85.0" y="60" width="200" height="50" rx="6" fill="#f1f2f4" stroke="#6e7781" stroke-width="1.4"/>
+<text x="185" y="82.0" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">Navegador</text>
+<text x="185" y="98.0" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="middle">só exibe</text>
+<line x1="160" y1="110" x2="160" y2="188" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="152" y="152" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="end">GET /Consultas</text>
+<line x1="210" y1="188" x2="210" y2="112" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="218" y="152" font-size="11" fill="#1a66d9" font-weight="bold" text-anchor="start">HTML pronto</text>
+<rect x="35" y="190" width="300" height="340" rx="8" fill="#fafafa" stroke="#9aa1a9" stroke-width="1.4"/>
+<text x="185" y="214" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">Servidor ASP.NET</text>
+<rect x="85.0" y="230" width="200" height="40" rx="6" fill="#e8f0fe" stroke="#3b82f6" stroke-width="1.4"/>
+<text x="185" y="254.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">PageModel (monta a tela)</text>
+<line x1="185" y1="270" x2="185" y2="300" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="193" y="289" font-size="10" fill="#6e7781" font-weight="normal" text-anchor="start">chamada de método</text>
+<rect x="85.0" y="302" width="200" height="40" rx="6" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.4"/>
+<text x="185" y="326.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaService</text>
+<line x1="185" y1="342" x2="185" y2="372" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="85.0" y="374" width="200" height="40" rx="6" fill="#e6f4ea" stroke="#16a34a" stroke-width="1.4"/>
+<text x="185" y="398.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">PostgreSQL</text>
+<text x="185" y="470" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">front e back no mesmo programa,</text>
+<text x="185" y="488" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">sem contrato entre eles</text>
+<text x="185" y="562" font-size="13" fill="#1a66d9" font-weight="bold" text-anchor="middle">Trafega: TELA (HTML)</text>
+<text x="550" y="38" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="middle">2. Angular + API (SPA)</text>
+<rect x="430.0" y="60" width="240" height="50" rx="6" fill="#e8f0fe" stroke="#3b82f6" stroke-width="1.4"/>
+<text x="550" y="82.0" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">Navegador</text>
+<text x="550" y="98.0" font-size="11" fill="#1a66d9" font-weight="normal" text-anchor="middle">app Angular (JavaScript) monta a tela</text>
+<line x1="525" y1="110" x2="525" y2="188" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="517" y="135" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="end">GET /Consulta</text>
+<line x1="575" y1="188" x2="575" y2="112" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="583" y="135" font-size="11" fill="#16833a" font-weight="bold" text-anchor="start">JSON</text>
+<line x1="400" y1="160" x2="700" y2="160" stroke="#d63b3b" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="694" y="178" font-size="11" fill="#d63b3b" font-weight="normal" text-anchor="end">CORS (domínios ≠)</text>
+<rect x="400" y="190" width="300" height="340" rx="8" fill="#fafafa" stroke="#9aa1a9" stroke-width="1.4"/>
+<text x="550" y="214" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">API (outro servidor)</text>
+<rect x="450.0" y="230" width="200" height="40" rx="6" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.4"/>
+<text x="550" y="254.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaController</text>
+<line x1="550" y1="270" x2="550" y2="300" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="450.0" y="302" width="200" height="40" rx="6" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.4"/>
+<text x="550" y="326.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaService</text>
+<line x1="550" y1="342" x2="550" y2="372" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="450.0" y="374" width="200" height="40" rx="6" fill="#e6f4ea" stroke="#16a34a" stroke-width="1.4"/>
+<text x="550" y="398.5" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="middle">PostgreSQL</text>
+<text x="550" y="470" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">front e back são programas separados;</text>
+<text x="550" y="488" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">só se conhecem pelo contrato HTTP</text>
+<text x="550" y="562" font-size="13" fill="#16833a" font-weight="bold" text-anchor="middle">Trafega: DADO (JSON)</text>
+<text x="915" y="38" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="middle">3. OdontoPrime (híbrido)</text>
+<rect x="815.0" y="60" width="200" height="50" rx="6" fill="#f1f2f4" stroke="#6e7781" stroke-width="1.4"/>
+<text x="915" y="82.0" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">Navegador</text>
+<text x="915" y="98.0" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="middle">só exibe</text>
+<line x1="890" y1="110" x2="890" y2="188" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="882" y="152" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="end">GET /Consultas</text>
+<line x1="940" y1="188" x2="940" y2="112" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<text x="948" y="152" font-size="11" fill="#1a66d9" font-weight="bold" text-anchor="start">HTML pronto</text>
+<rect x="765" y="190" width="300" height="340" rx="8" fill="#fafafa" stroke="#9aa1a9" stroke-width="1.4"/>
+<text x="915" y="210" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="middle">Servidor OdontoPrime (1 processo)</text>
+<rect x="815.0" y="220" width="200" height="32" rx="6" fill="#e8f0fe" stroke="#3b82f6" stroke-width="1.4"/>
+<text x="915" y="240.5" font-size="12" fill="#1f2328" font-weight="normal" text-anchor="middle">PageModel</text>
+<line x1="915" y1="252" x2="915" y2="268" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="815.0" y="270" width="200" height="32" rx="6" fill="#e8f0fe" stroke="#3b82f6" stroke-width="1.4"/>
+<text x="915" y="290.5" font-size="12" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaApiClient</text>
+<line x1="790" y1="322" x2="1040" y2="322" stroke="#e8770c" stroke-width="1.3" stroke-dasharray="5 4"/>
+<line x1="898" y1="302" x2="898" y2="343" stroke="#e8770c" stroke-width="2.4" marker-end="url(#ponta-laranja)"/>
+<line x1="932" y1="343" x2="932" y2="304" stroke="#e8770c" stroke-width="2.4" marker-end="url(#ponta-laranja)"/>
+<text x="885" y="318" font-size="11" fill="#e8770c" font-weight="bold" text-anchor="end">fronteira HTTP</text>
+<text x="943" y="318" font-size="10.5" fill="#e8770c" font-weight="bold" text-anchor="start">HTTP p/ a própria API</text>
+<rect x="815.0" y="345" width="200" height="32" rx="6" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.4"/>
+<text x="915" y="365.5" font-size="12" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaController</text>
+<line x1="915" y1="377" x2="915" y2="393" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="815.0" y="395" width="200" height="32" rx="6" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.4"/>
+<text x="915" y="415.5" font-size="12" fill="#1f2328" font-weight="normal" text-anchor="middle">ConsultaService</text>
+<line x1="915" y1="427" x2="915" y2="443" stroke="#57606a" stroke-width="1.6" marker-end="url(#ponta-seta)"/>
+<rect x="815.0" y="445" width="200" height="32" rx="6" fill="#e6f4ea" stroke="#16a34a" stroke-width="1.4"/>
+<text x="915" y="465.5" font-size="12" fill="#1f2328" font-weight="normal" text-anchor="middle">PostgreSQL</text>
+<text x="915" y="497" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">a tela chama a própria API por HTTP,</text>
+<text x="915" y="515" font-size="11.5" fill="#6e7781" font-weight="normal" text-anchor="middle" font-style="italic">como se fosse um cliente de fora</text>
+<text x="915" y="562" font-size="13" font-weight="bold" text-anchor="middle" fill="#1f2328"><tspan fill="#1a66d9">TELA</tspan> p/ o navegador · <tspan fill="#16833a">DADO</tspan> dentro do servidor</text>
+<rect x="35" y="590" width="14" height="14" rx="3" fill="#e8f0fe" stroke="#3b82f6" stroke-width="1.2"/>
+<text x="57" y="601.5" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="start">código de front</text>
+<rect x="160" y="590" width="14" height="14" rx="3" fill="#f3e8fd" stroke="#9333ea" stroke-width="1.2"/>
+<text x="182" y="601.5" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="start">código de back (regras)</text>
+<rect x="325" y="590" width="14" height="14" rx="3" fill="#e6f4ea" stroke="#16a34a" stroke-width="1.2"/>
+<text x="347" y="601.5" font-size="11" fill="#6e7781" font-weight="normal" text-anchor="start">banco</text>
+<rect x="35" y="620" width="1030" height="60" rx="8" fill="#fdf8e1" stroke="#e3b341" stroke-width="1.4"/>
+<text x="51" y="643" font-size="13" fill="#1f2328" font-weight="bold" text-anchor="start">O que a escolha do OdontoPrime compra</text>
+<text x="51" y="666" font-size="12" fill="#1f2328">Para trocar Razor por Angular, só o que está <tspan font-weight="bold">acima da fronteira HTTP</tspan> muda. Do ConsultaController para baixo, nada é tocado: a coluna 3 vira a coluna 2.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpjMjFkYmY5OS01NTlhLTQ2ODAtODcwNi03ZDk3Y2IwZDI1NTMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHmZXdu68ABhb2C2lJKbP4gAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplZmNjMzJmNy02NWY0LTQ4ZDEtOTExOS1kNmVjZWNkYzkyZWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoItu7eJoE+vVS1V6Dv6B51QAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggR0vA92Na/j5fl9TFExOymVNb1kO2VijF6Alzm19Zf12kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLpfwQMw/I0zElgy5rPAG6gAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIA8Fa3aVPv1zLLFQusrEiZAvr5JjbqlljVlzVfaKH2O8ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSpjZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmMyMWRiZjk5LTU1OWEtNDY4MC04NzA2LTdkOTdjYjBkMjU1My9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEyYTljOTdiLTVkMWYtNGYyMS04OTFjLWUzM2FiMzUxYjU5NHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBHS8D3Y1r+Pl+X1MUTE7KZU1vWQ7ZWKMXoCXObX1l/XaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggvR/skTGYbJp6foEtdBPS3uzWHzlIIyDrXY1gglDja76iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggMF7T71fYDWwXmWWi6voj5RJ59Q2Tv7IQ8Dr2SibTFAB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHfT9MTuQjUu5darGUnVJWRIru/0pvWc/BmYhbn26M/7CGjJUjmj+RI/zTjgEr0QaMUW0cvcvFLfjx7wGqhHD18=</c2pa:manifest></metadata></svg>

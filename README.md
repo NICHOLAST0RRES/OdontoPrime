@@ -1,307 +1,146 @@
-# 🦷 OdontoPrime
+<div align="center">
 
-Sistema de gestão para clínica odontológica, construído em **.NET 10** com **ASP.NET Core Razor Pages** no front-end e uma **API REST** interna consumida pelas próprias páginas.
+<img src="OdontoPrime/wwwroot/img/odontoprime-mark.png" alt="OdontoPrime" width="120">
 
-Além do CRUD de pacientes, profissionais e consultas, o projeto publica **eventos de domínio no RabbitMQ** com entrega confiável (**Transactional Outbox**), consumidos pelo worker Java [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica), que cuida das notificações e lembretes aos pacientes.
+# OdontoPrime
 
-![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat&logo=dotnet&logoColor=white)
-![EF Core](https://img.shields.io/badge/EF%20Core-10.0-512BD4?style=flat)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Npgsql-4169E1?style=flat&logo=postgresql&logoColor=white)
-![RabbitMQ](https://img.shields.io/badge/RabbitMQ-7.x-FF6600?style=flat&logo=rabbitmq&logoColor=white)
-![xUnit](https://img.shields.io/badge/xUnit-v3-5E1F87?style=flat)
-![Testcontainers](https://img.shields.io/badge/Testcontainers-Postgres%20%2B%20RabbitMQ-2496ED?style=flat&logo=docker&logoColor=white)
-![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?style=flat&logo=swagger&logoColor=black)
+*Gestão de clínica odontológica com agenda à prova de conflito, mensageria confiável e um servidor MCP pra IA operar a agenda com segurança.*
 
----
+[![Testes](https://github.com/NICHOLAST0RRES/OdontoPrime/actions/workflows/testes.yml/badge.svg)](https://github.com/NICHOLAST0RRES/OdontoPrime/actions/workflows/testes.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?logo=rabbitmq&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-2026--07--28-black)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-## 📋 Índice
+[Visão geral](#visão-geral) • [Decisões](#decisões-de-arquitetura) • [Começar](#começar) • [Como funciona](#como-funciona) • [Servidor MCP](#servidor-mcp) • [Testes](#testes) • [Roadmap](#roadmap)
 
-- [Visão geral](#-visão-geral)
-- [Funcionalidades](#-funcionalidades)
-- [Stack](#-stack)
-- [Arquitetura](#-arquitetura)
-- [Mensageria confiável](#-mensageria-confiável)
-- [Lembretes e fuso horário](#-lembretes-e-fuso-horário)
-- [Modelo de domínio](#-modelo-de-domínio)
-- [Decisões técnicas](#-decisões-técnicas)
-- [Testes automatizados](#-testes-automatizados)
-- [Como executar](#-como-executar)
-- [Endpoints da API](#-endpoints-da-api)
-- [Páginas da interface](#-páginas-da-interface)
-- [Roadmap](#-roadmap)
+</div>
 
----
+O OdontoPrime é o sistema de uma clínica odontológica fictícia, feito como projeto de portfólio de backend. Por fora, é o que uma recepção usa todo dia: pacientes, dentistas, agenda e consultas. Por dentro, cada parte resolve um problema real de sistemas em produção: duas recepcionistas marcando o mesmo horário ao mesmo tempo, um evento que não pode se perder quando o broker cai, um fuso horário que muda o dia do lembrete e um assistente de IA que precisa seguir as mesmas regras e permissões de um funcionário.
 
-## 🔭 Visão geral
+> [!TIP]
+> Quer ver funcionando? Com o Docker instalado, rode `docker compose up --build -d`, abra http://localhost:8080 e entre com `recepcao` / `odontoprime`. A clínica já vem com dentistas, pacientes e agenda de exemplo.
+
+## Visão geral
 
 ```
-┌───────────────────────── OdontoPrime (.NET 10) ─────────────────────────┐
-│                                                                         │
-│  Razor Pages ──HttpClient──> API REST ──> ConsultaService               │
-│                                              │                          │
-│                                              ▼  mesma transação         │
-│                               ┌──────────────────────────────┐          │
-│                               │ PostgreSQL                    │          │
-│                               │  Consultas  +  OutboxMensagens│          │
-│                               └──────────────┬───────────────┘          │
-│                                              │                          │
-│  LembreteScheduler ──(grava na outbox)───────┘                          │
-│                                              │                          │
-│                               RelayDaOutbox (BackgroundService)         │
-└──────────────────────────────────────────────┼──────────────────────────┘
-                                               │ publisher confirms
-                                               ▼
-                              RabbitMQ — exchange topic "clinica.eventos"
-                                               │
-                                               ▼
-                        ms-notificacao-clinica (Java 21 / Spring Boot)
-                        consumidor idempotente (Inbox) + retry + DLQ
+     Recepção (navegador)               Claude Desktop / agente de IA
+             │ cookie                               │ JWT
+             ▼                                      ▼
+┌─────────────────────────── OdontoPrime (.NET 10) ──────────────────────────┐
+│   Razor Pages ──JWT──> API REST            Servidor MCP (/mcp)             │
+│                           └───────────┬──────────────┘                     │
+│                                       ▼                                    │
+│                 ConsultaService · AgendaService · BloqueioService          │
+│                                       │ mesma transação                    │
+│                                       ▼                                    │
+│           PostgreSQL: Consultas (exclusion constraint) + OutboxMensagens   │
+│                                       │                                    │
+│                        RelayDaOutbox (BackgroundService)                   │
+└───────────────────────────────────────┼────────────────────────────────────┘
+                                        │ publisher confirms
+                                        ▼
+                   RabbitMQ (exchange topic "clinica.eventos")
+                                        │
+                                        ▼
+         ms-notificacao-clinica (Java 17 / Spring Boot 4): Inbox, retry e DLQ
 ```
 
-O contrato das mensagens fica no projeto **`Clinica.Contratos`**, uma class library separada, para que produtor e consumidor compartilhem o mesmo formato sem que o worker dependa da API inteira.
+A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmos casos de uso**. Nenhuma delas tem regra de negócio própria.
 
----
+### Destaques
 
-## ✨ Funcionalidades
+- **Nenhum evento perdido nem duplicado**: [Transactional Outbox](#transactional-outbox) no .NET e consumidor idempotente no [worker Java](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica).
+- **Telas que consomem a própria API** ([padrão API client](#padrão-api-client-telas-que-consomem-a-própria-api)): toda regra de negócio fica atrás dos endpoints, e o front pode virar Angular sem tocar no backend.
+- **Conflito de agenda impossível**, garantido por uma *exclusion constraint* do PostgreSQL e por *advisory lock* por dentista. Um teste com 10 gravações simultâneas prova a regra, e foi ele que expôs um *deadlock* real.
+- **IA com as regras da recepção**: 7 ferramentas MCP, com o escopo do paciente vindo do token JWT, nunca de um parâmetro que o modelo preenche.
+- **Segurança em todas as portas**: JWT na API e no MCP, e login das telas por cookie, com o token guardado no servidor (BFF).
+- **Tempo sob controle**: `TimeProvider` em tudo, inclusive na validade dos tokens. Os testes viajam no tempo.
+- **160 testes no CI**, sendo 84 de integração com PostgreSQL e RabbitMQ reais (Testcontainers).
 
-### Pacientes
-- Cadastro com nome, **CPF validado** (dígitos verificadores) e telefone obrigatórios
-- Vínculo com convênio
-- Edição, desativação (*soft delete*) e reativação
+## Funcionalidades
 
-### Profissionais
-- Cadastro de **Dentistas** e **Atendentes**
-- Regra de negócio: dentista **exige** CRO; atendente **não pode** ter CRO
-- Edição, desativação e reativação
-
-### Consultas
-- Agendamento vinculando paciente + profissional + data/hora
-- Bloqueio de agendamento em data passada
-- **Reagendamento** (apenas consultas `Agendada`), que recalcula o lembrete
-- **Cancelamento** (bloqueado se a consulta já foi realizada)
-- **Marcar como realizada**
-- Observações por consulta
-
-### Eventos e notificações
-- Cada agendamento, reagendamento e cancelamento gera um **evento de domínio** publicado no RabbitMQ
-- **Lembrete automático** na véspera da consulta, às 18h no horário da clínica
-- Entrega **pelo menos uma vez**, mesmo com o RabbitMQ fora do ar no momento da operação
-
-### Transversal
-- Auditoria automática (`CriadoEm` / `AtualizadoEm`) via interceptor
-- *Soft delete* global — registros inativos somem das consultas automaticamente
-- Documentação interativa via Swagger UI
-- Suíte de testes de unidade e de integração com infraestrutura real em containers
-
----
-
-## 🛠 Stack
-
-| Camada | Tecnologia |
+| Área | O que a recepção faz |
 |---|---|
-| Runtime | .NET 10 |
-| Web | ASP.NET Core Razor Pages + Controllers (API REST) |
-| ORM | Entity Framework Core 10 |
-| Banco | PostgreSQL (Npgsql 10) |
-| Mensageria | RabbitMQ (`RabbitMQ.Client` 7) — exchange *topic* |
-| Jobs | `BackgroundService` (relay da outbox, manutenção, lembretes) |
-| Tempo | `TimeProvider` + `RelogioDaClinica` |
-| Mapeamento | AutoMapper 16 |
-| Documentação | Swashbuckle / Swagger UI |
-| Testes | xUnit v3, Testcontainers (PostgreSQL e RabbitMQ), `WebApplicationFactory` |
-| Front-end | Bootstrap 5, jQuery Validation Unobtrusive |
+| **Agenda** | Define a jornada semanal de cada dentista, bloqueia períodos (férias, congresso) e vê os horários livres, já com a duração do atendimento e a antecedência mínima de 2h |
+| **Consultas** | Agenda, reagenda e cancela. Marca encaixe fora da jornada, com motivo. Registra a consulta como realizada ou como falta, e vê o que está "aguardando registro" |
+| **Cadastros** | Pacientes (CPF validado, convênio) e profissionais (dentista com CRO, atendente sem CRO), com desativação e reativação |
+| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento. O lembrete sai na véspera, às 18h no horário da clínica |
+| **IA** | Pelo Claude Desktop, pergunta horários livres, encontra pacientes, marca, remarca e cancela, com as permissões de funcionário |
 
----
+Os tipos de atendimento têm duração padrão (Avaliação 30 min, Limpeza 45, Restauração 60, Canal 90, Urgência 30), ajustável em passos de 15 minutos até o máximo de cada tipo.
 
-## 🏗 Arquitetura
+## Decisões de arquitetura
 
-A solução tem três projetos:
+Duas escolhas definem o desenho do OdontoPrime. Cada uma resolve um problema concreto e tem um custo assumido.
 
-```
-OdontoPrime.sln
-├── Clinica.Contratos/           # Records dos eventos (contrato compartilhado com o worker Java)
-├── OdontoPrime/                 # Aplicação web + API
-└── OdontoPrime.Tests/           # Testes de unidade e de integração
-```
+### Padrão API client: telas que consomem a própria API
 
-Dentro de `OdontoPrime/`, a separação é por responsabilidade:
+<p align="center">
+  <img src="docs/img/padrao-api-client.svg" alt="Comparação entre Razor Pages puro, Angular com API e o modelo híbrido do OdontoPrime" width="900">
+</p>
 
-```
-OdontoPrime/
-├── Domain/                      # Entidades ricas, value object Cpf, contratos IAuditavel/ISoftDelete
-├── Application/                 # ConsultaService, PoliticaDeLembrete, RelogioDaClinica, IOutbox, Result
-├── Data/                        # AppDbContext + Configurations (Fluent API, seeds)
-├── Infra/
-│   ├── Interceptors/            # AuditoriaInterceptor, SoftDeleteInterceptor
-│   ├── Jobs/                    # LembreteScheduler
-│   └── Mensageria/
-│       ├── Outbox/              # OutboxMensagem, OutboxEfCore, RelayDaOutbox, ManutencaoDaOutbox
-│       ├── PublicadorRabbitMq.cs
-│       └── RoutingKeys.cs
-├── Api/                         # Controllers + DTOs
-├── APIsClient/                  # Clientes HTTP que as Razor Pages usam para falar com a API
-├── Mappings/                    # Profiles do AutoMapper
-├── Validation/                  # Atributo [Cpf] para os formulários
-├── Pages/                       # Razor Pages (interface da recepção)
-├── Migrations/                  # Histórico do schema
-└── local/docker-compose.yml     # RabbitMQ para desenvolvimento
-```
+Há duas formas comuns de fazer as telas de um sistema .NET:
 
-### Fluxo de uma requisição
+- **Razor Pages puro.** O navegador pede `/Consultas`, o servidor busca os dados, monta o HTML com a tabela já preenchida e devolve. O navegador só exibe. É simples, mas front e back são o mesmo programa: a página chama o serviço direto, e nada impede uma tela de ir ao banco e pular uma validação.
+- **Angular com API (SPA).** O navegador baixa o app inteiro e, quando precisa de dados, o próprio app chama a API, que devolve só JSON. Quem desenha a tabela é o JavaScript, no computador do usuário. Front e back ficam separados por um contrato HTTP, mas viram dois sistemas: dois deploys, dois domínios, CORS e dois servidores pra manter.
 
-```
-Razor Page → *ApiClient (HttpClient) → Controller → ConsultaService → DbContext → PostgreSQL
-```
+O OdontoPrime fica no meio. As telas continuam em Razor Pages, mas as páginas não conhecem serviço nem banco. Elas dependem de **API clients**: `IConsultaApiService`, implementado pelo `ConsultaApiClient`, e um por recurso em [`OdontoPrime/APIsClient`](OdontoPrime/APIsClient). São clientes HTTP que chamam os mesmos endpoints que qualquer integração de fora usaria. Nenhuma regra de negócio mora neles: convertem o horário da tela pra UTC, fazem a chamada e traduzem a resposta num `ApiResult` que a página entende. Um `422` de horário fora da jornada, por exemplo, vira a oferta de encaixe na tela.
 
-As Razor Pages **não acessam o `DbContext` diretamente**. Elas consomem a própria API via `HttpClient`, cujo `BaseAddress` é montado a partir da requisição atual — o front fica desacoplado e a API pode ser extraída para outro processo sem reescrever a interface.
+| O que se ganha | Como |
+|---|---|
+| Regra de negócio num lugar só | Tela e integrações passam pelos mesmos endpoints. Não existe caminho pela lateral que pule uma validação |
+| Fronteira de sistemas separados | Front e back só se conhecem pelo contrato HTTP, como numa SPA |
+| Sem a infraestrutura de dois sistemas | Tudo roda num processo só: um deploy, um domínio, sem CORS e sem dois servidores |
+| Front trocável | Um front em Angular chamaria os mesmos endpoints que as Razor Pages chamam hoje, e o backend nem perceberia a troca |
 
----
+**O custo:** cada ação da tela faz uma chamada HTTP extra, do servidor pra ele mesmo, com JSON nos dois sentidos. Numa recepção de clínica, alguns milissegundos a mais não aparecem. A autenticação também precisa atravessar a fronteira: o cookie da tela guarda o JWT do lado do servidor, e um `DelegatingHandler` (`RepassarTokenDaTela`) anexa o token em cada chamada. Veja [Autenticação](#autenticação).
 
-## 📨 Mensageria confiável
+### Transactional Outbox
 
-O problema clássico: salvar a consulta no banco e publicar o evento no RabbitMQ são duas operações em sistemas diferentes. Se o broker cair entre uma e outra, o evento se perde (ou é publicado para uma consulta que nunca foi salva).
+Marcar uma consulta tem duas consequências: a linha no PostgreSQL e o evento no RabbitMQ, que o worker usa pra avisar o paciente. São dois sistemas, e nenhuma transação abrange os dois. Fazendo uma coisa depois da outra, sempre sobra uma janela de falha:
 
-### Transactional Outbox (lado .NET)
+| Ordem | Falha no meio | Resultado |
+|---|---|---|
+| Salva e depois publica | O RabbitMQ está fora, ou a aplicação cai entre os dois passos | Consulta marcada e paciente nunca avisado |
+| Publica e depois salva | O banco recusa a gravação (horário ocupado, por exemplo) | Paciente avisado de uma consulta que não existe |
 
-1. O `ConsultaService` grava a consulta **e** o evento (tabela `OutboxMensagens`) na **mesma transação**. Ou os dois existem, ou nenhum.
-2. O `RelayDaOutbox` (`BackgroundService`, ciclo de 2s) lê lotes de mensagens pendentes com **`FOR UPDATE SKIP LOCKED`**, o que permite mais de uma instância rodando sem publicar a mesma mensagem duas vezes ao mesmo tempo.
-3. A publicação usa **publisher confirms** e **`mandatory: true`**: só marca `PublicadoEm` quando o broker confirma, e uma mensagem sem fila de destino volta como erro em vez de sumir.
-4. Na primeira falha o lote **para**, preservando a ordem dos eventos; a mensagem registra `Tentativas` e `UltimoErro` e é retentada no próximo ciclo.
-5. Se o RabbitMQ estiver fora, o relay só tenta reconectar no ciclo seguinte — a aplicação continua aceitando agendamentos normalmente.
-6. O `ManutencaoDaOutbox` (a cada 5 min) apaga mensagens publicadas há mais de **7 dias** e loga um aviso se a pendente mais antiga estiver esperando há mais de 5 minutos.
+A outbox fecha essa janela: o evento vira uma linha no **mesmo banco e na mesma transação** da consulta, e um processo separado se encarrega de entregá-lo.
 
-### Eventos publicados
+<p align="center">
+  <img src="docs/img/transactional-outbox.svg" alt="Fluxo do Transactional Outbox no OdontoPrime: ConsultaService, PostgreSQL, RelayDaOutbox, RabbitMQ e worker Java" width="560">
+</p>
 
-Exchange **`clinica.eventos`** (tipo *topic*, durável). Cada mensagem leva `MessageId` e `Type` nas propriedades AMQP.
+1. **Mesma transação.** O `ConsultaService` registra o evento pela porta `IOutbox`, que só inclui uma linha em `OutboxMensagens` no mesmo `DbContext`. Um único `SaveChanges` grava a consulta e o evento: ou os dois existem, ou nenhum.
+2. **Identidade desde o nascimento.** O `Id` da mensagem é um GUID v7 gerado junto com o evento e vira o `MessageId` no RabbitMQ. Se a mesma linha for publicada duas vezes, as duas cópias têm o mesmo identificador.
+3. **Relay.** O `RelayDaOutbox` acorda a cada 2 segundos e lê até 50 pendentes, em ordem de criação, com `FOR UPDATE SKIP LOCKED`, pra que duas instâncias da API não publiquem a mesma mensagem ao mesmo tempo.
+4. **Confirmação do broker.** A publicação usa publisher confirms e `mandatory: true`. `PublicadoEm` só é marcado depois da confirmação, e uma mensagem sem fila de destino volta como erro em vez de sumir.
+5. **Ordem e resiliência.** Na primeira falha, o lote para, pra preservar a ordem dos eventos. A mensagem registra `Tentativas` e `UltimoErro` e volta no ciclo seguinte. Com o RabbitMQ fora, a clínica continua marcando consultas, e os eventos esperam na tabela.
+6. **Faxina.** O `ManutencaoDaOutbox` roda a cada 5 minutos: apaga as mensagens publicadas há mais de 7 dias e avisa no log se alguma pendente espera há mais de 5 minutos.
 
-| Evento (`Clinica.Contratos`) | Routing key |
+**Do outro lado, o consumidor idempotente.** O [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica) aplica o padrão **Inbox**: registra cada `MessageId` processado e o último evento aplicado por consulta, e ignora duplicatas e eventos mais antigos que o já aplicado (pelo campo `OcorridoEm`). Falhas passam por retry e terminam numa DLQ.
+
+| Alternativa | Por que não |
+|---|---|
+| Publicar depois de salvar, com retry | O retry não cobre a aplicação caindo entre salvar e publicar |
+| Transação distribuída (2PC) | O RabbitMQ não participa de transação distribuída com o PostgreSQL |
+| CDC lendo o log do banco (Debezium) | Resolve o mesmo problema, mas traz mais uma peça de infraestrutura pra operar. Com o volume de uma clínica, o polling a cada 2s basta |
+
+**O custo:** a entrega é *pelo menos uma vez*. Se a aplicação cair depois de publicar e antes de marcar `PublicadoEm`, a mensagem sai de novo no ciclo seguinte. Por isso o consumidor precisa ser idempotente. Além disso, o evento chega com até cerca de 2 segundos de atraso, e a tabela precisa da faxina descrita no passo 6.
+
+| Evento | Routing key |
 |---|---|
 | `ConsultaAgendada` | `consulta.agendada` |
 | `ConsultaReagendada` | `consulta.reagendada` |
 | `ConsultaCancelada` | `consulta.cancelada` |
 | `LembreteDeConsulta` | `lembrete.gerado` |
 
-Todos os eventos usam `DateTimeOffset` (com o offset da clínica) e carregam o campo **`OcorridoEm`**, usado pelo consumidor para descartar eventos que chegam fora de ordem.
+## Começar
 
-### Consumidor idempotente (lado Java)
+### Com Docker (recomendado)
 
-Como a outbox garante entrega *pelo menos uma vez*, duplicatas são esperadas. O [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica) implementa o padrão **Inbox**: registra cada `MessageId` processado (`mensagens_processadas`) e o último evento aplicado por consulta (`ultimo_evento_por_consulta`), ignorando duplicatas e eventos mais antigos que o já processado. Falhas passam por retry e terminam em **DLX/DLQ**.
-
----
-
-## ⏰ Lembretes e fuso horário
-
-**Fuso explícito.** Toda conversão de horário passa pelo `RelogioDaClinica`, que encapsula um `TimeProvider` e o fuso configurado (`Clinica:FusoHorario`, padrão `America/Bahia`). No banco tudo é UTC; na tela e nos contratos, o horário da clínica. Isso corrigiu um bug real: uma consulta às 22h em Salvador já é "amanhã" em UTC, e o lembrete saía no dia errado.
-
-**`LembrarEm` calculado no agendamento.** A `PoliticaDeLembrete` define o instante do lembrete (véspera, `Clinica:HoraDoLembrete` = 18h) no momento em que a consulta é agendada ou reagendada, e grava em `LembrarEm`. O `LembreteScheduler` só precisa buscar consultas `Agendada` com `LembrarEm <= agora` e `LembreteEnviadoEm` nulo — sem recalcular janelas de "amanhã" a cada execução. Reagendar recalcula o campo e libera um novo envio; cancelar impede o lembrete.
-
-**Tempo controlável nos testes.** Como nada chama `DateTime.Now` diretamente, os testes trocam o `TimeProvider` por um relógio de teste e simulam "véspera às 18h" sem esperar o relógio real.
-
----
-
-## 🧩 Modelo de domínio
-
-```
-Convenio (1) ──────< (N) Paciente
-                            │
-                            │ (N)
-                            ∨
-                        Consulta ──────> StatusConsulta
-                            ∧
-                            │ (N)
-                            │
-TipoProfissional (1) ──< (N) Profissional
-```
-
-| Entidade | Papel |
-|---|---|
-| **Paciente** | Auditável e com soft delete. CPF validado pelo value object `Cpf`. |
-| **Profissional** | Dentista ou atendente, com validação condicional de CRO. |
-| **Consulta** | Agregado que controla o ciclo de vida do agendamento e do lembrete (`LembrarEm`, `LembreteEnviadoEm`). |
-| **OutboxMensagem** | Evento pendente de publicação (`Tipo`, `RoutingKey`, `Payload`, `Tentativas`, `UltimoErro`, `PublicadoEm`). |
-| **Convenio** | Tabela de referência. |
-| **TipoProfissional** | Tabela de referência (`Dentista` = 1, `Atendente` = 2). |
-| **StatusConsulta** | Tabela de referência (`Agendada` = 1, `Realizada` = 2, `Cancelada` = 3). |
-
-### Máquina de estados da consulta
-
-```
-                 ┌──────────────┐
-   criação ────> │   Agendada   │ ──> evento ConsultaAgendada
-                 └──────┬───────┘
-                        │
-          ┌─────────────┼─────────────┐
-          ∨             ∨             ∨
-    ┌───────────┐  ┌──────────┐  ┌──────────┐
-    │ Realizada │  │Cancelada │  │Reagendada│ (permanece Agendada,
-    └───────────┘  └──────────┘  └──────────┘  recalcula LembrarEm)
-          │             │             │
-          │             └─> evento     └─> evento ConsultaReagendada
-          │                 ConsultaCancelada
-          └──> ❌ não pode ser cancelada
-```
-
----
-
-## 🔍 Decisões técnicas
-
-**Entidades ricas com `private set`**
-Toda mudança de estado passa por um método com nome de negócio (`Reagendar`, `Cancelar`, `MarcarComoRealizada`, `Desativar`) que valida a invariante antes de aplicar.
-
-**Outbox em vez de publicar direto no controller**
-Publicar no RabbitMQ dentro da requisição acopla a disponibilidade da API à do broker e abre espaço para eventos perdidos ou "fantasmas". A outbox troca isso por consistência no banco + entrega assíncrona com retry.
-
-**`FOR UPDATE SKIP LOCKED` em SQL cru**
-O relay usa `FromSql` porque o EF Core não expressa esse lock em LINQ. É o que permite escalar o relay horizontalmente sem coordenação extra.
-
-**Contratos em projeto separado**
-`Clinica.Contratos` define o formato das mensagens. Renomear um record muda o `Tipo` da mensagem — é tratado como mudança de contrato, igual a mudar um campo.
-
-**`TimeProvider` em vez de `DateTime.Now`**
-Testabilidade e correção de fuso no mesmo movimento.
-
-**Tabelas de referência no lugar de enums persistidos**
-`StatusConsulta` e `TipoProfissional` são tabelas reais com seed via `HasData`, mantendo integridade referencial no banco. As constantes (`StatusConsulta.AgendadaId`) preservam a legibilidade no código.
-
-**`Guid.CreateVersion7()` para chaves primárias**
-GUIDs v7 são ordenáveis por tempo e evitam a fragmentação de índice típica dos GUIDs aleatórios.
-
-**Soft delete global por convenção**
-O `AppDbContext` aplica `HasQueryFilter` automaticamente em toda entidade que implementa `ISoftDelete`.
-
-**Interceptors para preocupações transversais**
-`AuditoriaInterceptor` preenche `CriadoEm`/`AtualizadoEm` e `SoftDeleteInterceptor` converte `DELETE` em `UPDATE`, ambos no `SaveChanges`.
-
----
-
-## 🧪 Testes automatizados
-
-O projeto `OdontoPrime.Tests` usa **xUnit v3** rodando na Microsoft.Testing.Platform.
-
-- **Unidade** — regras puras, sem infraestrutura (ex.: `PoliticaDeLembrete`).
-- **Integração** — sobem **PostgreSQL e RabbitMQ reais** com **Testcontainers** e a aplicação inteira com **`WebApplicationFactory`**, com relógio de teste controlado. Nada de banco em memória: o `FOR UPDATE SKIP LOCKED`, as migrations e os publisher confirms são testados de verdade.
-
-| Suíte | O que garante |
-|---|---|
-| `PoliticaDeLembreteTests` | Lembrete na véspera às 18h; consulta tarde da noite usa o dia de Salvador, não o do UTC; sem lembrete quando a véspera já passou |
-| `OutboxTests` | Agendar grava consulta e evento juntos; relay publica e marca como publicada; relay para o lote na primeira falha para manter a ordem |
-| `LembreteTests` | Lembrete sai uma única vez; reagendar recalcula e libera novo envio; consulta cancelada não recebe lembrete |
-| `ManutencaoDaOutboxTests` | Apaga só as mensagens publicadas há mais de 7 dias |
-
-```bash
-# na raiz do repositório (onde está o OdontoPrime.sln), com o Docker rodando
-dotnet test
-```
-
----
-
-## 🚀 Como executar
-
-Há dois caminhos: **Docker**, para ver o sistema inteiro rodando com um comando, ou **desenvolvimento local**, para mexer no código.
-
-### Opção A — Docker (sistema completo)
-
-Sobe a API com as telas, o worker Java, o PostgreSQL e o RabbitMQ. Só precisa do Docker com o Compose v2: não é preciso instalar .NET, Java nem banco.
+Precisa só do [Docker](https://docs.docker.com/get-docker/) com o Compose v2.
 
 ```bash
 git clone https://github.com/NICHOLAST0RRES/OdontoPrime.git
@@ -309,238 +148,293 @@ cd OdontoPrime
 docker compose up --build -d
 ```
 
-A API aplica as migrations sozinha ao subir e, se o banco estiver vazio, cria uma **clínica de exemplo**: basta abrir http://localhost:8080.
-
-As telas exigem login: entre com o usuário `recepcao` e a senha `odontoprime` (pode ser trocada pela variável `SENHA_RECEPCAO`). A API REST exige um token JWT, obtido em `POST /Autenticacao/login`.
-
-| Dado de exemplo | O que vem |
-|---|---|
-| Convênios | Particular, Unimed Odonto e Amil Dental |
-| Dentistas | 3, com jornadas diferentes (manhã, tarde e dia inteiro) e uma tarde bloqueada por congresso |
-| Pacientes | 30, com CPFs fictícios válidos |
-| Consultas | Duas semanas de histórico (realizadas, faltas e cancelamentos), a agenda das próximas duas semanas, um encaixe e, em dia útil, consultas de hoje aguardando registro |
-
-As datas partem do momento em que o sistema sobe, então a agenda de exemplo está sempre atual. Os dados de exemplo não geram eventos: para ver o worker em ação, marque uma consulta pela tela. Se o banco já tiver pacientes, nada é gerado; para recomeçar do zero, use `docker compose down -v`.
-
-| Serviço | Imagem | Acesso pela máquina |
+| Serviço | Endereço | Acesso |
 |---|---|---|
-| `api` | construída deste repositório (`Dockerfile`) | http://localhost:8080 (telas) e http://localhost:8080/swagger |
-| `worker` | [`ghcr.io/nicholast0rres/ms-notificacao-clinica:1.0.0`](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica) | — (só consome eventos) |
-| `postgres` | `postgres:17`, com os bancos `ProjetoClinica` (API) e `notificacao` (worker) | `localhost:5433`, usuário `postgres`, senha `odontoprime` |
-| `rabbitmq` | `rabbitmq:3-management` | http://localhost:15673, usuário `admin`, senha `admin` |
+| Telas da recepção | http://localhost:8080 | `recepcao` / `odontoprime` |
+| API REST (Swagger) | http://localhost:8080/swagger | Token JWT (veja [API REST](#api-rest)) |
+| Servidor MCP | http://localhost:8080/mcp | Token JWT (veja [Servidor MCP](#servidor-mcp)) |
+| Painel do RabbitMQ | http://localhost:15673 | `admin` / `admin` |
+| PostgreSQL | `localhost:5433` | `postgres` / `odontoprime` |
 
-As portas do Postgres e do painel do RabbitMQ são diferentes das padrão (5432 e 15672) para não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container porque as telas chamam a API pelo endereço da própria requisição.
+Na primeira subida, a API aplica as migrations e cria uma **clínica de exemplo**: 3 convênios, 3 dentistas com jornadas diferentes e uma tarde bloqueada, 30 pacientes, duas semanas de histórico (realizadas, faltas e cancelamentos) e a agenda das próximas duas semanas, com um encaixe e, em dia útil, consultas de hoje aguardando registro. As datas partem do momento em que o sistema sobe, então a agenda está sempre atual.
 
-Para ver um evento atravessar o sistema, marque uma consulta pela tela e acompanhe o worker:
+> [!NOTE]
+> Os dados de exemplo não geram eventos. Pra ver uma notificação atravessar o sistema, marque uma consulta pela tela e acompanhe com `docker compose logs -f worker`.
 
-```bash
-docker compose logs -f worker
-```
+`docker compose down` para tudo e mantém os dados. `docker compose down -v` apaga o banco, e a clínica de exemplo é recriada na próxima subida.
 
-| Comando | Efeito |
+<details>
+<summary><b>Detalhes do ambiente Docker</b></summary>
+
+- O worker vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.0.0`): cada versão do OdontoPrime sobe com o worker com que foi testada.
+- O Postgres e o painel do RabbitMQ usam portas fora do padrão (5433 e 15673) pra não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container, porque as telas chamam a API pelo endereço da própria requisição.
+- Nada de configuração fica dentro das imagens. Senhas e chave do JWT entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO` e `CHAVE_JWT`), no terminal ou num arquivo `.env` na raiz.
+
+</details>
+
+> [!WARNING]
+> As senhas e a chave do JWT do compose são valores de demonstração. Troque pelas variáveis de ambiente antes de expor o sistema fora da sua máquina.
+
+### Desenvolvimento local
+
+<details>
+<summary><b>Rodar a API pelo Rider, pelo Visual Studio ou pelo <code>dotnet run</code></b></summary>
+
+**Pré-requisitos:** [.NET SDK 10](https://dotnet.microsoft.com/download), Docker e o `dotnet-ef` (`dotnet tool install --global dotnet-ef`).
+
+1. Suba o PostgreSQL e o RabbitMQ:
+   ```bash
+   docker run --name clinica-postgres -e POSTGRES_PASSWORD=1212 -e POSTGRES_DB=ProjetoClinica -p 5432:5432 -d postgres:17
+   docker compose -f OdontoPrime/local/docker-compose.yml up -d
+   ```
+   A senha `1212` é a do `appsettings.json` de desenvolvimento.
+
+2. Configure os segredos, que ficam no `user-secrets` da sua máquina, fora do repositório:
+   ```bash
+   dotnet user-secrets set "Autenticacao:ChaveDeAssinatura" "$(openssl rand -base64 48)" --project OdontoPrime
+   dotnet user-secrets set "Autenticacao:SenhaDoUsuarioInicial" "sua-senha" --project OdontoPrime
+   ```
+
+3. Aplique as migrations:
+   ```bash
+   dotnet ef database update --project OdontoPrime.Infrastructure --startup-project OdontoPrime
+   ```
+
+4. Cadastre os convênios (fora do compose, a clínica de exemplo não é gerada):
+   ```bash
+   docker exec clinica-postgres psql -U postgres -d ProjetoClinica \
+     -c 'INSERT INTO "Convenios" ("Nome") VALUES ($$Particular$$), ($$Unimed$$), ($$Amil$$);'
+   ```
+
+5. Rode e entre em http://localhost:5146 com `recepcao` e a senha do passo 2:
+   ```bash
+   dotnet run --project OdontoPrime
+   ```
+
+> [!IMPORTANT]
+> Sem a chave de assinatura do passo 2, a API se recusa a subir. É de propósito: a configuração errada aparece na subida, e não no primeiro login. A senha do passo 2 cria o usuário `recepcao` na primeira subida, com a tabela de usuários vazia.
+
+Sem o RabbitMQ a aplicação continua funcionando: os eventos esperam na outbox até o broker voltar. Pra ver as notificações, rode também o [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica).
+
+</details>
+
+## Como funciona
+
+### Arquitetura
+
+A solução segue Clean Architecture: as dependências apontam pra dentro, e o domínio não conhece banco, HTTP nem mensageria.
+
+| Projeto | Responsabilidade |
 |---|---|
-| `docker compose ps` | Estado dos serviços (`postgres` e `rabbitmq` devem estar `healthy`) |
-| `docker compose logs api` | Logs da API |
-| `docker compose down` | Para tudo e **mantém** os dados (volume `odontoprime-dados`) |
-| `docker compose down -v` | Para tudo e **apaga** o banco |
+| `OdontoPrime.Domain` | Entidades e regras puras: `Consulta`, `Intervalo`, `PeriodoDeTrabalho`, `RegraDaAgenda`, `CalculadoraDeHorariosLivres`, `Cpf` |
+| `OdontoPrime.Application` | Casos de uso (`ConsultaService`, `AgendaService`, `BloqueioService`), portas (`IClinicaDbContext`, `IOutbox`), `RelogioDaClinica` e `PoliticaDeLembrete` |
+| `OdontoPrime.Infrastructure` | EF Core e PostgreSQL, migrations, interceptors, outbox e RabbitMQ, jobs e o gerador da clínica de exemplo |
+| `OdontoPrime` | API REST, Razor Pages e seus API clients, servidor MCP e autenticação |
+| `Clinica.Contratos` | Records dos eventos, compartilhados com o worker Java |
+| `OdontoPrime.Tests` | Testes de unidade e de integração |
 
-As senhas têm valores padrão para demonstração e podem ser trocadas pelas variáveis `POSTGRES_SENHA`, `RABBIT_USUARIO` e `RABBIT_SENHA` (no terminal ou num arquivo `.env` na raiz). Nenhuma configuração fica dentro das imagens: tudo entra por variável de ambiente.
+As telas não acessam serviço nem banco: elas consomem a própria API (veja o [padrão API client](#padrão-api-client-telas-que-consomem-a-própria-api)).
 
-A versão do worker é fixa no `docker-compose.yml`: cada versão do OdontoPrime sobe com a versão do worker com que foi testada.
+### Agenda e concorrência
 
-### Opção B — Desenvolvimento local
+Os horários livres saem de uma função pura do domínio, a `CalculadoraDeHorariosLivres`: a jornada do dia, menos os bloqueios, menos as consultas marcadas, numa grade de 15 minutos. O `AgendaService` carrega tudo em 4 consultas ao banco, qualquer que seja o período, sem N+1.
 
-#### Pré-requisitos
-
-- [.NET SDK 10.0+](https://dotnet.microsoft.com/download)
-- Docker (PostgreSQL, RabbitMQ e testes de integração)
-- `dotnet-ef` CLI
-
-```bash
-dotnet tool install --global dotnet-ef
-```
-
-#### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/NICHOLAST0RRES/OdontoPrime.git
-cd OdontoPrime
-```
-
-#### 2. Subir o PostgreSQL
-
-```bash
-docker run --name clinica-postgres \
-  -e POSTGRES_PASSWORD=1212 \
-  -e POSTGRES_DB=ProjetoClinica \
-  -p 5432:5432 \
-  -d postgres:16
-```
-
-#### 3. Subir o RabbitMQ
-
-```bash
-docker compose -f OdontoPrime/local/docker-compose.yml up -d
-```
-
-Painel de gerenciamento: http://localhost:15672 (usuário `admin`, senha `admin`).
-
-> Sem o RabbitMQ a aplicação continua funcionando: os eventos ficam pendentes na outbox e são publicados quando o broker voltar.
-
-#### 4. Conferir a configuração
-
-`OdontoPrime/appsettings.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Database=ProjetoClinica;Username=postgres;Password=1212"
-  },
-  "RabbitMq": {
-    "ConnectionString": "amqp://admin:admin@localhost:5672"
-  },
-  "Clinica": {
-    "FusoHorario": "America/Bahia",
-    "HoraDoLembrete": 18
-  }
-}
-```
-
-#### 5. Aplicar as migrations
-
-```bash
-cd OdontoPrime
-dotnet ef database update
-```
-
-Isso cria o schema (incluindo a `OutboxMensagens`) e popula `StatusConsulta` e `TipoProfissionais`.
-
-#### 6. Popular os convênios
-
-A tabela `Convenios` não possui seed. Insira ao menos um registro antes de cadastrar pacientes:
+Checar "o horário está livre?" no código e depois gravar deixa uma janela de corrida. Por isso, a garantia final é do PostgreSQL:
 
 ```sql
-INSERT INTO "Convenios" ("Nome") VALUES ('Particular'), ('Unimed'), ('Amil');
+EXCLUDE USING gist ("ProfissionalId" WITH =, tstzrange("DataHora", "Fim", '[)') WITH &&)
+WHERE ("StatusConsultaId" = 1 AND "Ativo")
 ```
 
-#### 7. Rodar a aplicação
+Duas consultas agendadas do mesmo dentista com horários sobrepostos são recusadas pelo banco, e a API responde **409 Conflict**.
+
+O teste `ConcorrenciaDeAgendaTests` segura 10 gravações no mesmo horário até que todas passem pela checagem do código e solta todas juntas. Ele falhava de vez em quando com `40P01: deadlock detected`. A nova tentativa que existia **nunca rodava**, porque o Npgsql embrulha erros transitórios numa camada a mais de exceção. Mesmo corrigida, ela não bastava na máquina mais lenta do CI. A solução foi impedir o deadlock de nascer: um `pg_advisory_xact_lock` por dentista no início da transação transforma as gravações da mesma agenda numa fila.
+
+### Tempo e fuso horário
+
+- No banco, tudo é UTC. Na tela, nos eventos e nas ferramentas MCP, o horário é o da clínica (`America/Bahia`), convertido num lugar só, o `RelogioDaClinica`.
+- O instante do lembrete (`LembrarEm`, véspera às 18h) é calculado ao marcar ou remarcar, e o job só busca o que já venceu.
+- Nada chama `DateTime.Now`: serviços, auditoria e validade dos tokens usam o `TimeProvider`, que os testes trocam por um relógio controlado.
+- A cultura da aplicação é fixa em pt-BR. Sem isso, `04/12/2026` digitado na tela virava 12 de abril num container com cultura invariante.
+
+### Ciclo de vida da consulta
+
+```
+            criação (no futuro) ──> evento ConsultaAgendada
+                     │
+                     ▼
+              ┌──────────────┐   reagendar: continua Agendada,
+              │   Agendada   │   recalcula o lembrete, evento ConsultaReagendada
+              └──────┬───────┘
+   antes do início   │   depois do início
+     ┌───────────────┼───────────────┐
+     ▼               ▼               ▼
+ Cancelada       Realizada         Faltou
+```
+
+As transições são métodos da `Consulta` que recebem o "agora" e recusam o que não faz sentido, como cancelar uma consulta que já começou ou registrar falta antes do horário.
+
+## Servidor MCP
+
+O [Model Context Protocol](https://modelcontextprotocol.io) é o padrão aberto pra um assistente de IA usar as ferramentas de um sistema. O OdontoPrime expõe um servidor MCP em `/mcp`, feito com o [SDK oficial em C#](https://csharp.sdk.modelcontextprotocol.io) na revisão **2026-07-28** da especificação, que é sem estado: cada requisição leva o próprio token.
+
+| Ferramenta | Funcionário | Paciente |
+|---|---|---|
+| `listar_dentistas` | Sim | Sim |
+| `buscar_horarios_livres` | Sim | Sim |
+| `buscar_pacientes` | Sim, com CPF mascarado | Não |
+| `consultas_do_paciente` | De qualquer paciente | Só as próprias |
+| `agendar` | Pra qualquer paciente | Só pra si |
+| `reagendar` | Qualquer consulta | Só as próprias |
+| `cancelar` | Qualquer consulta | Só as próprias |
+
+As ferramentas chamam os mesmos serviços da tela, então todas as regras da agenda valem também pra IA. Além delas:
+
+- **O escopo vem do token.** Um paciente nunca informa quem ele é. Se o modelo for convencido a pedir a consulta de outra pessoa, a ferramenta recusa, e responde "Consulta não encontrada" sem confirmar que ela existe.
+- **Sem encaixe pela IA.** Marcar fora da jornada é decisão da recepção, pela tela.
+- **Erros que o modelo entende.** Entrada mal formada vira uma dica de correção, e uma falha inesperada vira um código de rastreio, sem detalhe interno.
+- **Menos dados pro modelo.** Horários no fuso da clínica, respostas limitadas (7 dias de busca, 30 horários) e CPF mascarado.
+
+<details>
+<summary><b>Conectar o Claude Desktop</b></summary>
+
+1. Obtenha um token de funcionário, com o compose rodando:
+   ```bash
+   curl -s -X POST http://localhost:8080/Autenticacao/login \
+     -H "Content-Type: application/json" \
+     -d '{"login":"recepcao","senha":"odontoprime"}'
+   ```
+2. No Claude Desktop, abra **Settings → Developer → Edit Config** e adicione:
+   ```json
+   {
+     "mcpServers": {
+       "odontoprime": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "http://localhost:8080/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+         "env": { "AUTH_HEADER": "Bearer COLE_O_TOKEN_AQUI" }
+       }
+     }
+   }
+   ```
+3. Reinicie o Claude Desktop e pergunte, por exemplo: *"Quais horários livres a clínica tem amanhã pra uma avaliação?"*
+
+O token de funcionário vale 8 horas. Depois disso, gere outro e troque na configuração. O fluxo OAuth do MCP, em que o Desktop faz o login sozinho, está no [roadmap](#roadmap).
+
+</details>
+
+### Autenticação
+
+| Porta | Mecanismo | Quem usa |
+|---|---|---|
+| Telas | Cookie `HttpOnly`, com o JWT guardado do lado do servidor | Recepção |
+| API REST | JWT Bearer, perfil `funcionario` | Telas e integrações |
+| `/mcp` | JWT Bearer, perfil `funcionario` ou `paciente` | Claude Desktop e agente de IA |
+
+O token de funcionário (8h) sai do login. O token de paciente (1h) é emitido por quem já é confiável, em `POST /Autenticacao/token-paciente`, e fica preso àquele paciente.
+
+## API REST
+
+Todas as rotas exigem token de funcionário, menos o login. A documentação interativa fica em `/swagger`.
 
 ```bash
-dotnet run
+TOKEN=$(curl -s -X POST http://localhost:8080/Autenticacao/login \
+  -H "Content-Type: application/json" \
+  -d '{"login":"recepcao","senha":"odontoprime"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/Consulta
 ```
 
-| Recurso | URL |
+<details>
+<summary><b>Todas as rotas</b></summary>
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/Autenticacao/login` | Login da recepção (rota aberta) |
+| `POST` | `/Autenticacao/token-paciente` | Token restrito a um paciente |
+| `GET` | `/Agenda/horarios-livres?de=&ate=&tipoAtendimentoId=&profissionalId=` | Horários livres (`profissionalId` é opcional) |
+| `GET` `POST` | `/Consulta` | Lista e agenda (`motivoEncaixe` pra marcar fora da jornada) |
+| `GET` | `/Consulta/{id}` | Busca uma consulta |
+| `PUT` | `/Consulta/{id}/reagendar` | Reagenda |
+| `POST` | `/Consulta/{id}/cancelar` | Cancela, antes do início |
+| `POST` | `/Consulta/{id}/realizar` | Registra como realizada, depois do início |
+| `POST` | `/Consulta/{id}/falta` | Registra a falta, depois do início |
+| `GET` `POST` | `/Paciente` | Lista e cadastra |
+| `GET` `PUT` `DELETE` | `/Paciente/{id}` | Busca, atualiza e desativa |
+| `POST` | `/Paciente/{id}/reativar` | Reativa |
+| `GET` `POST` | `/Profissional` | Lista e cadastra |
+| `GET` `PUT` `DELETE` | `/Profissional/{id}` | Busca, atualiza e desativa |
+| `POST` | `/Profissional/{id}/reativar` | Reativa |
+| `GET` `PUT` | `/Profissional/{id}/jornada` | Consulta e define a jornada semanal |
+| `GET` `POST` | `/Bloqueio` | Bloqueios futuros de um dentista (`?profissionalId=`) e criação |
+| `DELETE` | `/Bloqueio/{id}` | Remove um bloqueio |
+| `GET` | `/Convenio`, `/TipoAtendimento`, `/TipoProfissional` | Tabelas de apoio |
+
+A API recebe e devolve datas em UTC. Quem converte pro horário da clínica são as telas e as ferramentas MCP.
+
+</details>
+
+## Testes
+
+**160 testes**: 76 de unidade e 84 de integração, com xUnit v3. O GitHub Actions roda tudo em cada push no `main` e em cada pull request.
+
+Os testes de integração sobem **PostgreSQL e RabbitMQ reais** com Testcontainers e a aplicação inteira com `WebApplicationFactory`, com um relógio controlado. Não há banco em memória: a constraint, o `SKIP LOCKED`, as migrations, os publisher confirms, o JWT e o servidor MCP são exercitados de verdade.
+
+| Área | O que os testes garantem |
 |---|---|
-| Aplicação | http://localhost:5146 |
-| HTTPS | https://localhost:7219 |
-| Swagger UI | http://localhost:5146/swagger |
+| Regras da agenda | Sobreposição de períodos, jornada no fuso certo, grade de 15 minutos, durações e encaixe com motivo |
+| Agenda com banco | Horários livres de ponta a ponta, constraint contra sobreposição e 10 gravações simultâneas resultando numa consulta só |
+| Ciclo da consulta | Cancelar só antes do início, realizada e falta só depois, auditoria no relógio da aplicação |
+| Mensageria | Consulta e evento na mesma transação, ordem preservada, lembrete único e contrato JSON dos eventos estável |
+| Segurança | Rota sem token recusada, token forjado ou vencido recusado e telas exigindo login |
+| Servidor MCP | Paciente sem acesso à consulta de outro, horários no fuso da clínica e erros legíveis pro modelo |
+| Dados de exemplo | Clínica gerada uma vez só, dentro das regras e sem eventos |
 
-Para ver os eventos sendo consumidos, rode também o [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica).
-
----
-
-## 📡 Endpoints da API
-
-### Pacientes
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/Paciente` | Lista os pacientes ativos |
-| `GET` | `/Paciente/{id}` | Busca um paciente por ID |
-| `POST` | `/Paciente` | Cadastra um paciente |
-| `PUT` | `/Paciente/{id}` | Atualiza os dados do paciente |
-| `DELETE` | `/Paciente/{id}` | Desativa o paciente (soft delete) |
-| `POST` | `/Paciente/{id}/reativar` | Reativa um paciente desativado |
-
-### Profissionais
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/Profissional` | Lista os profissionais ativos |
-| `GET` | `/Profissional/{id}` | Busca um profissional por ID |
-| `POST` | `/Profissional` | Cadastra um profissional |
-| `PUT` | `/Profissional/{id}` | Atualiza os dados do profissional |
-| `DELETE` | `/Profissional/{id}` | Desativa o profissional |
-| `POST` | `/Profissional/{id}/reativar` | Reativa um profissional |
-
-### Consultas
-
-| Método | Rota | Descrição | Evento |
-|---|---|---|---|
-| `GET` | `/Consulta` | Lista as consultas | — |
-| `GET` | `/Consulta/{id}` | Busca uma consulta por ID | — |
-| `POST` | `/Consulta` | Agenda uma nova consulta | `consulta.agendada` |
-| `PUT` | `/Consulta/{id}/reagendar` | Reagenda a consulta | `consulta.reagendada` |
-| `POST` | `/Consulta/{id}/cancelar` | Cancela a consulta | `consulta.cancelada` |
-| `POST` | `/Consulta/{id}/realizar` | Marca a consulta como realizada | — |
-
-### Tabelas de apoio
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/Convenio` | Lista os convênios disponíveis |
-| `GET` | `/TipoProfissional` | Lista os tipos de profissional |
-
-### Exemplo de requisição
-
-```http
-POST /Consulta
-Content-Type: application/json
-
-{
-  "pacienteId": "0198f2c1-3a4b-7c5d-8e9f-a0b1c2d3e4f5",
-  "profissionalId": "0198f2c1-9d8e-7f6a-5b4c-3d2e1f0a9b8c",
-  "dataHora": "2026-11-15T14:30:00-03:00",
-  "observacao": "Limpeza e avaliação de rotina"
-}
+```bash
+# na raiz do repositório, com o Docker rodando
+dotnet test
 ```
 
----
+## Solução de problemas
 
-## 🖥 Páginas da interface
-
-| Rota | Descrição |
+| Sintoma | Causa provável e solução |
 |---|---|
-| `/` | Página inicial |
-| `/Pacientes` | Listagem de pacientes |
-| `/Pacientes/Create` | Cadastro de paciente |
-| `/Pacientes/Edit/{id}` | Edição de paciente |
-| `/Profissionais` | Listagem de profissionais |
-| `/Profissionais/Create` | Cadastro de profissional |
-| `/Profissionais/Edit/{id}` | Edição de profissional |
-| `/Consultas` | Listagem de consultas |
-| `/Consultas/Create` | Agendamento de consulta |
-| `/Consultas/Reagendar/{id}` | Reagendamento de consulta |
+| A API não sobe e reclama de `ChaveDeAssinatura` | Falta a chave do JWT. No desenvolvimento local, configure o `user-secrets` (passo 2). No compose, ela já tem um valor padrão |
+| `docker compose up` falha com a porta 8080, 5433 ou 15673 em uso | Outro processo usa a porta. Pare o processo ou mude o mapeamento no `docker-compose.yml` |
+| O login falha depois de trocar a senha no `user-secrets` | O usuário `recepcao` só é criado com a tabela de usuários vazia. Apague o usuário no banco e reinicie a API |
+| O Claude Desktop mostra o servidor com erro | O token venceu (8h) ou a API não está no ar. Gere um token novo e reinicie o Desktop |
+| `dotnet test` falha nos testes de integração | O Docker precisa estar rodando: os testes sobem PostgreSQL e RabbitMQ em containers |
+
+## Roadmap
+
+O projeto evolui por fases, com foco em práticas de backend e no uso responsável de IA.
+
+- **Fase 1, mensageria confiável**
+  - [x] Outbox com relay, consumidor idempotente, correção de fuso, testes e CI nos dois repositórios
+  - [ ] Dados pessoais fora dos logs, limite de tentativas na outbox e teste de caos (derrubar o RabbitMQ no meio de agendamentos)
+- **Fase 2, agenda de verdade**
+  - [x] Clean Architecture, jornada, bloqueios, encaixe, horários livres, constraint contra conflito e registro de falta
+  - [x] Docker Compose com o sistema inteiro, worker publicado no GHCR e clínica de exemplo
+- **Fase 3, a clínica como servidor MCP**
+  - [x] 7 ferramentas com escopo pelo token, autenticação JWT, login nas telas e erros traduzidos pro modelo
+  - [ ] ADR "MCP como fronteira do domínio" e vídeo de demonstração
+  - [ ] Fluxo OAuth do MCP (o Claude Desktop faz o login sozinho)
+- **Próximas fases**
+  - [ ] Agente de agendamento no Telegram, em Java com Spring AI e Amazon Bedrock, usando as ferramentas MCP
+  - [ ] Guardrails e avaliação do agente, e rastreamento de ponta a ponta com OpenTelemetry
+  - [ ] Previsão de faltas com ML: o modelo decide quem precisa de confirmação, e o agente decide como falar
+  - [ ] Prontuário eletrônico e deploy na AWS com Terraform
+
+## Recursos
+
+- [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica): o worker Java que consome os eventos
+- [Model Context Protocol](https://modelcontextprotocol.io) e o [SDK em C#](https://csharp.sdk.modelcontextprotocol.io)
+- [Transactional Outbox](https://microservices.io/patterns/data/transactional-outbox.html), em microservices.io
+- [Exclusion constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION), na documentação do PostgreSQL
 
 ---
 
-## 🗺 Roadmap
+<div align="center">
 
-O projeto segue um plano de evolução contínua. Concluído até aqui:
+Feito por **Nicholas Torres** · [GitHub](https://github.com/NICHOLAST0RRES)
 
-- [x] Domínio rico, soft delete, auditoria e validação de CPF
-- [x] Eventos de domínio no RabbitMQ com contrato compartilhado (`Clinica.Contratos`)
-- [x] **Transactional Outbox** com relay (`SKIP LOCKED`, publisher confirms, `mandatory`) e manutenção
-- [x] Consumidor idempotente com Inbox, retry e DLQ no worker Java
-- [x] Correção de fuso com `TimeProvider`/`RelogioDaClinica` e contratos em `DateTimeOffset` + `OcorridoEm`
-- [x] `LembrarEm` calculado no agendamento
-- [x] Testes de unidade e de integração com Testcontainers
-
-Próximos passos:
-
-- [ ] Testes no worker Java (idempotência, ordem dos eventos e contrato)
-- [ ] CI com GitHub Actions nos dois repositórios
-- [ ] Teste de caos: derrubar o RabbitMQ durante agendamentos e provar que nenhum evento se perde
-- [ ] Jornada de trabalho por dentista e validação de conflito de horário na agenda, com **encaixe** manual registrado pela recepção
-- [ ] Revisão da regra de lembrete para quem agenda depois das 18h da véspera
-- [ ] **Agente de agendamento com IA**: a API expõe um servidor **MCP**; agente em Java com **Spring AI** + **Amazon Bedrock**, atendendo pacientes pelo **Telegram** e a recepção via **Claude Desktop**
-- [ ] Previsão de faltas (ML), prontuário por voz e copiloto com RAG
-- [ ] Autenticação e autorização
-- [ ] Prontuário eletrônico — entidades `Prontuario`, `RegistroEvolucao` e `Remedio` já esboçadas, ainda não mapeadas no `DbContext`
-- [ ] Containerização da aplicação e deploy na AWS (EC2 sob demanda via Terraform)
-
----
-
-## 👤 Autor
-
-Desenvolvido por [@NICHOLAST0RRES](https://github.com/NICHOLAST0RRES)
+</div>
