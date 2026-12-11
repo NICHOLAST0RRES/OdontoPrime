@@ -1,8 +1,6 @@
 using System.Net.Http.Json;
 using OdontoPrime.Api.Dtos.Consulta;
 using OdontoPrime.Application;
-using OdontoPrime.Data;
-using OdontoPrime.Infra.Mensageria;
 
 namespace OdontoPrime.Services;
 
@@ -22,7 +20,6 @@ public class ConsultaApiClient : IConsultaApiService
 {
     private readonly HttpClient _client;
     private readonly RelogioDaClinica _relogio; 
-    private readonly AppDbContext _context;
 
     public ConsultaApiClient(IHttpClientFactory httpClientFactory , RelogioDaClinica relogio)
     {
