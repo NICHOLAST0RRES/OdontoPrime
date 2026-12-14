@@ -9,16 +9,14 @@ public class ConsultaService
     private readonly IOutbox _outbox;
     private readonly IClinicaDbContext _context;
     private readonly RelogioDaClinica _relogio;
-    private readonly PoliticaDeLembrete _politicaDeLembrete;
 
     private DateTimeOffset NaClinica(DateTime utc) => _relogio.ParaOffsetDaClinica(utc);
 
-    public ConsultaService(IClinicaDbContext context, IOutbox outbox, RelogioDaClinica relogioDaClinica, PoliticaDeLembrete politica)
+    public ConsultaService(IClinicaDbContext context, IOutbox outbox, RelogioDaClinica relogioDaClinica)
     {
         _context = context;
         _outbox = outbox;
         _relogio = relogioDaClinica;
-        _politicaDeLembrete = politica;
     }
 
     public async Task<Result<Consulta>> AgendarAsync(
@@ -66,9 +64,7 @@ public class ConsultaService
         try
         {
             var agora = _relogio.AgoraUtc();
-            var lembrarEm = _politicaDeLembrete.CalcularLembrarEm(dataHora, agora);
-            
-            var consulta = new Consulta(pacienteId, profissionalId, tipo, duracaoMinutos, dataHora, observacao, agora, lembrarEm);
+            var consulta = new Consulta(pacienteId, profissionalId, tipo, duracaoMinutos, dataHora, observacao, agora);
 
             var falhaDaAgenda = await AplicarRegrasDaAgendaAsync(profissional, consulta, motivoEncaixe);
             if (falhaDaAgenda is not null)
@@ -209,9 +205,7 @@ public class ConsultaService
         try
         {
             var agora = _relogio.AgoraUtc();
-            var lembrarEm = _politicaDeLembrete.CalcularLembrarEm(novaDataHora, agora);
-            
-            consulta.Reagendar(novaDataHora , agora , lembrarEm);
+            consulta.Reagendar(novaDataHora, agora);
 
             var falhaDaAgenda = await AplicarRegrasDaAgendaAsync(consulta.Profissional, consulta, motivoEncaixe);
             if (falhaDaAgenda is not null)

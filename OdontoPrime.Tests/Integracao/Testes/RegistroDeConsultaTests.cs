@@ -8,7 +8,7 @@ namespace OdontoPrime.Tests;
 
 // Função: testar o registro de falta pelo serviço e pela API, com banco de verdade,
 // e conferir que as datas de auditoria seguem o relógio da aplicação.
-// Protege: falta registrada antes da hora, lembrete que continua agendado depois da falta,
+// Protege: falta registrada antes da hora,
 // mensagem enviada ao paciente por engano e auditoria com a hora real em vez do relógio de teste.
 // A consulta dos testes é na segunda, 12/10, às 10h. O relógio padrão está na sexta anterior.
 [Collection(ColecaoDeIntegracao.Nome)]
@@ -20,7 +20,7 @@ public class RegistroDeConsultaTests(InfraDeTeste infra) : TesteDeIntegracao(inf
     // ---------- Pelo serviço ----------
 
     [Fact]
-    public async Task Falta_depois_do_inicio_grava_Faltou_e_tira_o_lembrete()
+    public async Task Falta_depois_do_inicio_grava_Faltou()
     {
         var consultaId = await AgendarConsultaAsync();
         Relogio.Ajustar(DepoisDoInicio);
@@ -30,7 +30,6 @@ public class RegistroDeConsultaTests(InfraDeTeste infra) : TesteDeIntegracao(inf
         Assert.True(resultado.Sucesso, resultado.Erro);
         var consulta = await ConsultaAsync(consultaId);
         Assert.Equal(StatusConsulta.FaltouId, consulta.StatusConsultaId);
-        Assert.Null(consulta.LembrarEm);
     }
 
     [Fact]

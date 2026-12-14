@@ -49,9 +49,9 @@ public class OutboxTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     [Fact]
     public async Task Relay_publica_no_RabbitMQ_e_marca_como_publicada()
     {
-        // Preparar: uma fila temporária escutando os eventos de consulta e de lembrete.
+        // Preparar: uma fila temporária escutando os eventos de consulta.
         // Sem ela, o RabbitMQ devolveria a mensagem (mandatory: true) e a publicação falharia.
-        await using var fila = await FilaDeTeste.CriarAsync(Infra.RabbitMqConnectionString, "consulta.*", "lembrete.*");
+        await using var fila = await FilaDeTeste.CriarAsync(Infra.RabbitMqConnectionString, "consulta.*");
         var (pacienteId, dentistaId) = await CriarPacienteEDentistaAsync();
         await AgendarAsync(pacienteId, dentistaId, NaClinica(10, 11, 10));
 
@@ -82,7 +82,7 @@ public class OutboxTests(InfraDeTeste infra) : TesteDeIntegracao(infra)
     public async Task Relay_para_o_lote_na_primeira_falha_para_manter_a_ordem()
     {
         // Preparar
-        await using var fila = await FilaDeTeste.CriarAsync(Infra.RabbitMqConnectionString, "consulta.*", "lembrete.*");
+        await using var fila = await FilaDeTeste.CriarAsync(Infra.RabbitMqConnectionString, "consulta.*");
         var agora = Relogio.GetUtcNow().UtcDateTime;
 
         // Duas mensagens gravadas direto na outbox, nesta ordem:

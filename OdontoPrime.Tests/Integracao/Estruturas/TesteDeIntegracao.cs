@@ -7,7 +7,6 @@ using OdontoPrime.Application;
 using OdontoPrime.Autenticacao;
 using OdontoPrime.Data;
 using OdontoPrime.Domain.Models;
-using OdontoPrime.Infra.Jobs;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using Xunit;
 
@@ -115,12 +114,6 @@ public abstract class TesteDeIntegracao(InfraDeTeste infra) : IAsyncLifetime
         {
             await relay.StopAsync(CancellationToken.None); // fecha a conexão com o RabbitMQ
         }
-    }
-
-    protected async Task RodarSchedulerAsync()
-    {
-        using var scheduler = ActivatorUtilities.CreateInstance<LembreteScheduler>(Infra.App.Services);
-        await scheduler.GerarLembretesAsync(Ct);
     }
 
     protected async Task RodarManutencaoAsync()
