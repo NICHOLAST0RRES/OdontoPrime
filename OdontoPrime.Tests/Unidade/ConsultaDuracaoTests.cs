@@ -13,7 +13,7 @@ public class ConsultaDuracaoTests
     };
 
     private static Consulta NovaConsulta(int? duracaoMinutos)
-        => new(Guid.NewGuid(), Guid.NewGuid(), Limpeza, duracaoMinutos, Inicio, observacao: null, Agora, lembrarEm: null);
+        => new(Guid.NewGuid(), Guid.NewGuid(), Limpeza, duracaoMinutos, Inicio, observacao: null, Agora);
 
     [Fact]
     public void Sem_duracao_informada_usa_a_padrao_do_tipo()                    // 1.
@@ -43,7 +43,7 @@ public class ConsultaDuracaoTests
         var consulta = NovaConsulta(duracaoMinutos: 60);
         var novoInicio = Inicio.AddDays(1);
 
-        consulta.Reagendar(novoInicio, Agora, lembrarEm: null);
+        consulta.Reagendar(novoInicio, Agora);
 
         Assert.Equal(novoInicio.AddMinutes(60), consulta.Fim);
     }

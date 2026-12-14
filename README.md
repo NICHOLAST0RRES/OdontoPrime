@@ -71,7 +71,7 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 | **Agenda** | Define a jornada semanal de cada dentista, bloqueia períodos (férias, congresso) e vê os horários livres, já com a duração do atendimento e a antecedência mínima de 2h |
 | **Consultas** | Agenda, reagenda e cancela. Marca encaixe fora da jornada, com motivo. Registra a consulta como realizada ou como falta, e vê o que está "aguardando registro" |
 | **Cadastros** | Pacientes (CPF validado, convênio) e profissionais (dentista com CRO, atendente sem CRO), com desativação e reativação |
-| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento. O lembrete sai na véspera, às 18h no horário da clínica |
+| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento. O Gestão envia o lembrete na véspera às 18h, ou 2h antes para quem marcou depois disso |
 | **IA** | Pelo Claude Desktop, pergunta horários livres, encontra pacientes, marca, remarca e cancela, com as permissões de funcionário |
 
 Os tipos de atendimento têm duração padrão (Avaliação 30 min, Limpeza 45, Restauração 60, Canal 90, Urgência 30), ajustável em passos de 15 minutos até o máximo de cada tipo.
@@ -139,7 +139,6 @@ A outbox fecha essa janela: o evento vira uma linha no **mesmo banco e na mesma 
 | `ConsultaAgendada` | `consulta.agendada` |
 | `ConsultaReagendada` | `consulta.reagendada` |
 | `ConsultaCancelada` | `consulta.cancelada` |
-| `LembreteDeConsulta` | `lembrete.gerado` |
 
 ## Começar
 
@@ -232,7 +231,7 @@ A solução segue Clean Architecture: as dependências apontam pra dentro, e o d
 | Projeto | Responsabilidade |
 |---|---|
 | `OdontoPrime.Domain` | Entidades e regras puras: `Consulta`, `Intervalo`, `PeriodoDeTrabalho`, `RegraDaAgenda`, `CalculadoraDeHorariosLivres`, `Cpf` |
-| `OdontoPrime.Application` | Casos de uso (`ConsultaService`, `AgendaService`, `BloqueioService`), portas (`IClinicaDbContext`, `IOutbox`), `RelogioDaClinica` e `PoliticaDeLembrete` |
+| `OdontoPrime.Application` | Casos de uso (`ConsultaService`, `AgendaService`, `BloqueioService`), portas (`IClinicaDbContext`, `IOutbox`) e `RelogioDaClinica` |
 | `OdontoPrime.Infrastructure` | EF Core e PostgreSQL, migrations, interceptors, outbox e RabbitMQ, jobs e o gerador da clínica de exemplo |
 | `OdontoPrime` | API REST, Razor Pages e seus API clients, servidor MCP e autenticação |
 | `Clinica.Contratos` | Records dos eventos, compartilhados com o worker Java |
@@ -258,7 +257,6 @@ O teste `ConcorrenciaDeAgendaTests` segura 10 gravações no mesmo horário até
 ### Tempo e fuso horário
 
 - No banco, tudo é UTC. Na tela, nos eventos e nas ferramentas MCP, o horário é o da clínica (`America/Bahia`), convertido num lugar só, o `RelogioDaClinica`.
-- O instante do lembrete (`LembrarEm`, véspera às 18h) é calculado ao marcar ou remarcar, e o job só busca o que já venceu.
 - Nada chama `DateTime.Now`: serviços, auditoria e validade dos tokens usam o `TimeProvider`, que os testes trocam por um relógio controlado.
 - A cultura da aplicação é fixa em pt-BR. Sem isso, `04/12/2026` digitado na tela virava 12 de abril num container com cultura invariante.
 
@@ -269,7 +267,7 @@ O teste `ConcorrenciaDeAgendaTests` segura 10 gravações no mesmo horário até
                      │
                      ▼
               ┌──────────────┐   reagendar: continua Agendada,
-              │   Agendada   │   recalcula o lembrete, evento ConsultaReagendada
+              │   Agendada   │   evento ConsultaReagendada (o Gestão recalcula o lembrete)
               └──────┬───────┘
    antes do início   │   depois do início
      ┌───────────────┼───────────────┐
@@ -389,7 +387,7 @@ Os testes de integração sobem **PostgreSQL e RabbitMQ reais** com Testcontaine
 | Regras da agenda | Sobreposição de períodos, jornada no fuso certo, grade de 15 minutos, durações e encaixe com motivo |
 | Agenda com banco | Horários livres de ponta a ponta, constraint contra sobreposição e 10 gravações simultâneas resultando numa consulta só |
 | Ciclo da consulta | Cancelar só antes do início, realizada e falta só depois, auditoria no relógio da aplicação |
-| Mensageria | Consulta e evento na mesma transação, ordem preservada, lembrete único e contrato JSON dos eventos estável |
+| Mensageria | Consulta e evento na mesma transação, ordem preservada e contrato JSON dos eventos estável |
 | Segurança | Rota sem token recusada, token forjado ou vencido recusado e telas exigindo login |
 | Servidor MCP | Paciente sem acesso à consulta de outro, horários no fuso da clínica e erros legíveis pro modelo |
 | Dados de exemplo | Clínica gerada uma vez só, dentro das regras e sem eventos |

@@ -29,19 +29,12 @@ public class ContratoDosEventosTests
             new DateTimeOffset(2026, 10, 11, 10, 0, 0, Salvador),     // dataHoraAnterior
             new DateTimeOffset(2026, 10, 13, 9, 0, 0, Salvador),      // dataHoraNova
             new DateTimeOffset(2026, 10, 10, 18, 5, 0, Salvador)),    // ocorridoEm
-
-        ["lembrete-de-consulta.json"] = new LembreteDeConsulta(
-            Guid.Parse("0199f000-0000-7000-8000-000000000004"),
-            "Maria Teste", "71999990000", "Dr. Teste",
-            new DateTimeOffset(2026, 10, 11, 10, 0, 0, Salvador),     // dataHora
-            new DateTimeOffset(2026, 10, 10, 18, 1, 0, Salvador)),    // ocorridoEm
     };
 
     [Theory]
     [InlineData("consulta-agendada.json")]
     [InlineData("consulta-cancelada.json")]
     [InlineData("consulta-reagendada.json")]
-    [InlineData("lembrete-de-consulta.json")]
     public void Evento_publicado_bate_com_o_contrato(string arquivo)
     {
         // O mesmo caminho da aplicação: o JSON que entra na outbox é o JSON que o relay publica.

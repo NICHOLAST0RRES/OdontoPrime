@@ -12,7 +12,6 @@ namespace OdontoPrime.Infra.Dados;
 public class GeradorDeDadosDeExemplo(
     AppDbContext db,
     RelogioDaClinica relogio,
-    PoliticaDeLembrete politicaDeLembrete,
     ILogger<GeradorDeDadosDeExemplo> logger)
 {
     private const int DiasDeHistorico = 14;
@@ -182,8 +181,7 @@ public class GeradorDeDadosDeExemplo(
 
         if (inicio > agora)
         {
-            var futura = new Consulta(pacienteId, dentistaId, tipo, null, inicio, observacao,
-                agora, politicaDeLembrete.CalcularLembrarEm(inicio, agora));
+            var futura = new Consulta(pacienteId, dentistaId, tipo, null, inicio, observacao, agora);
 
             if (_sorteio.NextDouble() < 0.05)
                 futura.Cancelar(agora);
@@ -193,7 +191,7 @@ public class GeradorDeDadosDeExemplo(
 
         // No passado: o construtor recusa datas passadas, então a consulta "nasce" no dia em que teria sido marcada.
         var marcadaEm = inicio.AddDays(-_sorteio.Next(1, 15));
-        var consulta = new Consulta(pacienteId, dentistaId, tipo, null, inicio, observacao, marcadaEm, lembrarEm: null);
+        var consulta = new Consulta(pacienteId, dentistaId, tipo, null, inicio, observacao, marcadaEm);
 
         // Começou hoje: fica sem desfecho e aparece em "Aguardando registro".
         if (dia == hoje)
@@ -218,7 +216,7 @@ public class GeradorDeDadosDeExemplo(
         var inicio = relogio.ParaUtc(dia.ToDateTime(new TimeOnly(19, 0)));
 
         var encaixe = new Consulta(Sortear(pacientes).Id, dentista.Id, tipos[TipoAtendimento.UrgenciaId], null,
-            inicio, "Dor aguda no dente 26", agora, politicaDeLembrete.CalcularLembrarEm(inicio, agora));
+            inicio, "Dor aguda no dente 26", agora);
         encaixe.MarcarComoEncaixe("Paciente com dor e sem outro horário disponível");
 
         return encaixe;

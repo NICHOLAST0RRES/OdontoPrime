@@ -31,13 +31,4 @@ namespace Clinica.Contratos;
         DateTimeOffset DataHoraNova,
         DateTimeOffset OcorridoEm
     );
-
-    public record LembreteDeConsulta(
-        Guid ConsultaId,
-        string PacienteNome,
-        string PacienteTelefone,
-        string ProfissionalNome,
-        DateTimeOffset DataHora,
-        DateTimeOffset OcorridoEm
-    );
     

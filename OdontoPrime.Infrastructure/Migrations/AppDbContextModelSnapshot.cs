@@ -90,12 +90,6 @@ namespace OdontoPrime.Migrations
                     b.Property<DateTime>("Fim")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("LembrarEm")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("LembreteEnviadoEm")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<string>("MotivoEncaixe")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -117,10 +111,6 @@ namespace OdontoPrime.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("LembrarEm")
-                        .HasDatabaseName("IX_Consultas_LembretesPendentes")
-                        .HasFilter("\"LembreteEnviadoEm\" IS NULL AND \"LembrarEm\" IS NOT NULL");
 
                     b.HasIndex("PacienteId");
 

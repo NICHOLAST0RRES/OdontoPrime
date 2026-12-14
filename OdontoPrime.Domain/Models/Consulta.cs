@@ -16,14 +16,12 @@ public class Consulta :  IAuditavel, ISoftDelete
     public StatusConsulta StatusConsulta { get; private set; } = null!;
     public DateTime DataHora { get; private set; }
     public string? Observacao { get; private set; }
-    public DateTime? LembreteEnviadoEm { get; private set; }
     public DateTime CriadoEm { get; private set; }
     public DateTime? AtualizadoEm { get; private set; }
     public bool Ativo { get; private set; }
     public DateTime AgendadaEm { get; private set; }   // quando o paciente marcou
     public DateTime? CanceladaEm { get; private set; }  // quando cancelou, se cancelou
     public DateTime? DeletadoEm { get; private set; }
-    public DateTime? LembrarEm { get; private set; }
     public int TipoAtendimentoId { get; private set; }
     public TipoAtendimento TipoAtendimento { get; private set; } = null!;
     public DateTime Fim { get; private set; }
@@ -39,7 +37,7 @@ public class Consulta :  IAuditavel, ISoftDelete
     }
     
     public Consulta(Guid pacienteId, Guid profissionalId, TipoAtendimento tipo, int? duracaoMinutos,
-        DateTime dataHora, string? observacao, DateTime agoraUtc, DateTime? lembrarEm)
+        DateTime dataHora, string? observacao, DateTime agoraUtc)
     {
         if (dataHora <= agoraUtc)
         {
@@ -58,11 +56,10 @@ public class Consulta :  IAuditavel, ISoftDelete
         Observacao = observacao;
         StatusConsultaId = StatusConsulta.AgendadaId;
         Ativo = true;
-        LembrarEm = lembrarEm;
         AgendadaEm = agoraUtc;
     }
 
-    public void Reagendar(DateTime novaDataHora , DateTime agoraUtc , DateTime? lembrarEm )
+    public void Reagendar(DateTime novaDataHora, DateTime agoraUtc)
     {
         if (StatusConsultaId != StatusConsulta.AgendadaId)
         {
@@ -77,8 +74,6 @@ public class Consulta :  IAuditavel, ISoftDelete
         var duracao = Duracao;   // guarda antes de mudar o início
         DataHora = novaDataHora;
         Fim = novaDataHora + duracao;
-        LembrarEm = lembrarEm;
-        LembreteEnviadoEm = null;
 
         // O novo horário é avaliado de novo pelo service: pode deixar de ser, ou passar a ser, encaixe.
         Encaixe = false;
@@ -107,7 +102,6 @@ public class Consulta :  IAuditavel, ISoftDelete
 
         StatusConsultaId = StatusConsulta.CanceladaId;
         CanceladaEm = agoraUtc;
-        LembrarEm = null;
     }
 
     public void MarcarComoRealizada(DateTime agoraUtc)
@@ -115,7 +109,6 @@ public class Consulta :  IAuditavel, ISoftDelete
         ExigirAgendadaEJaComecada(agoraUtc, "realizada");
 
         StatusConsultaId = StatusConsulta.RealizadaId;
-        LembrarEm = null;
     }
 
     public void MarcarFalta(DateTime agoraUtc)
@@ -123,14 +116,8 @@ public class Consulta :  IAuditavel, ISoftDelete
         ExigirAgendadaEJaComecada(agoraUtc, "falta");
 
         StatusConsultaId = StatusConsulta.FaltouId;
-        LembrarEm = null;
     }
     
-    public void MarcarLembreteEnviado(DateTime agoraUtc)
-    {
-        LembreteEnviadoEm = agoraUtc;
-    }
-
     public void AtualizarObservacao(string? observacao)
     {
         Observacao = observacao;

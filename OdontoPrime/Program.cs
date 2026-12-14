@@ -11,7 +11,6 @@ using OdontoPrime.Data;
 using OdontoPrime.Data.Configurations;
 using OdontoPrime.Infra.Dados;
 using OdontoPrime.Infra.Interceptors;
-using OdontoPrime.Infra.Jobs;
 using OdontoPrime.Infra.Mensageria;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using OdontoPrime.Mappings;
@@ -39,7 +38,6 @@ builder.Services.AddScoped<IOutbox,OutboxEfCore>();    // "quem pedir IOutbox, r
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<OpcoesDaClinica>(builder.Configuration.GetSection(OpcoesDaClinica.Secao));
 builder.Services.AddSingleton<RelogioDaClinica>();
-builder.Services.AddSingleton<PoliticaDeLembrete>();
 builder.Services.AddScoped<BloqueioService>();
 builder.Services.AddScoped<AgendaService>();
 
@@ -114,7 +112,6 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 builder.Services.AddScoped<IClinicaDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
 // background services
-builder.Services.AddHostedService<LembreteScheduler>();
 builder.Services.AddHostedService<RelayDaOutbox>();
 builder.Services.AddHostedService<ManutencaoDaOutbox>();
 

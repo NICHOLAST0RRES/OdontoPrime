@@ -16,7 +16,7 @@ public class ConsultaEncaixeTests
     };
 
     private static Consulta NovaConsulta()
-        => new(Guid.NewGuid(), Guid.NewGuid(), Avaliacao, duracaoMinutos: null, Inicio, observacao: null, Agora, lembrarEm: null);
+        => new(Guid.NewGuid(), Guid.NewGuid(), Avaliacao, duracaoMinutos: null, Inicio, observacao: null, Agora);
 
     [Theory]
     [InlineData("")]
@@ -32,7 +32,7 @@ public class ConsultaEncaixeTests
         var consulta = NovaConsulta();
         consulta.MarcarComoEncaixe("Dor forte, paciente não pode esperar");
 
-        consulta.Reagendar(Inicio.AddDays(1), Agora, lembrarEm: null);
+        consulta.Reagendar(Inicio.AddDays(1), Agora);
 
         Assert.False(consulta.Encaixe);
         Assert.Null(consulta.MotivoEncaixe);

@@ -13,7 +13,7 @@ public class ConsultaRegistroTests
     };
 
     private static Consulta NovaConsulta()
-        => new(Guid.NewGuid(), Guid.NewGuid(), Avaliacao, duracaoMinutos: null, Inicio, observacao: null, Agendamento, lembrarEm: null);
+        => new(Guid.NewGuid(), Guid.NewGuid(), Avaliacao, duracaoMinutos: null, Inicio, observacao: null, Agendamento);
 
     [Fact]
     public void Construtor_guarda_quando_foi_agendada()
@@ -41,7 +41,6 @@ public class ConsultaRegistroTests
         consulta.MarcarFalta(Inicio.AddMinutes(40));
 
         Assert.Equal(StatusConsulta.FaltouId, consulta.StatusConsultaId);
-        Assert.Null(consulta.LembrarEm);
     }
 
     [Fact]
