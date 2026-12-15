@@ -45,7 +45,7 @@ O OdontoPrime é o sistema de uma clínica odontológica fictícia, feito como p
                    RabbitMQ (exchange topic "clinica.eventos")
                                         │
                                         ▼
-         ms-notificacao-clinica (Java 17 / Spring Boot 4): Inbox, retry e DLQ
+         odontoprime-gestao (Java 17 / Spring Boot 4): Inbox, retry, DLQ e lembretes
 ```
 
 A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmos casos de uso**. Nenhuma delas tem regra de negócio própria.
@@ -56,7 +56,7 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 
 ### Destaques
 
-- **Nenhum evento perdido nem duplicado**: [Transactional Outbox](#transactional-outbox) no .NET e consumidor idempotente no [worker Java](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica).
+- **Nenhum evento perdido nem duplicado**: [Transactional Outbox](#transactional-outbox) no .NET e consumidor idempotente no [Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao), o sistema em Java.
 - **Telas que consomem a própria API** ([padrão API client](#padrão-api-client-telas-que-consomem-a-própria-api)): toda regra de negócio fica atrás dos endpoints, e o front pode virar Angular sem tocar no backend.
 - **Conflito de agenda impossível**, garantido por uma *exclusion constraint* do PostgreSQL e por *advisory lock* por dentista. Um teste com 10 gravações simultâneas prova a regra, e foi ele que expôs um *deadlock* real.
 - **IA com as regras da recepção**: 7 ferramentas MCP, com o escopo do paciente vindo do token JWT, nunca de um parâmetro que o modelo preenche.
@@ -104,7 +104,7 @@ O OdontoPrime fica no meio. As telas continuam em Razor Pages, mas as páginas n
 
 ### Transactional Outbox
 
-Marcar uma consulta tem duas consequências: a linha no PostgreSQL e o evento no RabbitMQ, que o worker usa pra avisar o paciente. São dois sistemas, e nenhuma transação abrange os dois. Fazendo uma coisa depois da outra, sempre sobra uma janela de falha:
+Marcar uma consulta tem duas consequências: a linha no PostgreSQL e o evento no RabbitMQ, que o Gestão usa pra avisar o paciente. São dois sistemas, e nenhuma transação abrange os dois. Fazendo uma coisa depois da outra, sempre sobra uma janela de falha:
 
 | Ordem | Falha no meio | Resultado |
 |---|---|---|
@@ -114,7 +114,7 @@ Marcar uma consulta tem duas consequências: a linha no PostgreSQL e o evento no
 A outbox fecha essa janela: o evento vira uma linha no **mesmo banco e na mesma transação** da consulta, e um processo separado se encarrega de entregá-lo.
 
 <p align="center">
-  <img src="docs/img/transactional-outbox.svg" alt="Fluxo do Transactional Outbox no OdontoPrime: ConsultaService, PostgreSQL, RelayDaOutbox, RabbitMQ e worker Java" width="560">
+  <img src="docs/img/transactional-outbox.svg" alt="Fluxo do Transactional Outbox no OdontoPrime: ConsultaService, PostgreSQL, RelayDaOutbox, RabbitMQ e Gestão (Java)" width="560">
 </p>
 
 1. **Mesma transação.** O `ConsultaService` registra o evento pela porta `IOutbox`, que só inclui uma linha em `OutboxMensagens` no mesmo `DbContext`. Um único `SaveChanges` grava a consulta e o evento: ou os dois existem, ou nenhum.
@@ -124,7 +124,7 @@ A outbox fecha essa janela: o evento vira uma linha no **mesmo banco e na mesma 
 5. **Ordem e resiliência.** Na primeira falha, o lote para, pra preservar a ordem dos eventos. A mensagem registra `Tentativas` e `UltimoErro` e volta no ciclo seguinte. Com o RabbitMQ fora, a clínica continua marcando consultas, e os eventos esperam na tabela.
 6. **Faxina.** O `ManutencaoDaOutbox` roda a cada 5 minutos: apaga as mensagens publicadas há mais de 7 dias e avisa no log se alguma pendente espera há mais de 5 minutos.
 
-**Do outro lado, o consumidor idempotente.** O [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica) aplica o padrão **Inbox**: registra cada `MessageId` processado e o último evento aplicado por consulta, e ignora duplicatas e eventos mais antigos que o já aplicado (pelo campo `OcorridoEm`). Falhas passam por retry e terminam numa DLQ.
+**Do outro lado, o consumidor idempotente.** O [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao) aplica o padrão **Inbox**: registra cada `MessageId` processado e o último evento aplicado por consulta, e ignora duplicatas e eventos mais antigos que o já aplicado (pelo campo `OcorridoEm`). Falhas passam por retry e terminam numa DLQ.
 
 | Alternativa | Por que não |
 |---|---|
@@ -163,14 +163,17 @@ docker compose up --build -d
 Na primeira subida, a API aplica as migrations e cria uma **clínica de exemplo**: 3 convênios, 3 dentistas com jornadas diferentes e uma tarde bloqueada, 30 pacientes, duas semanas de histórico (realizadas, faltas e cancelamentos) e a agenda das próximas duas semanas, com um encaixe e, em dia útil, consultas de hoje aguardando registro. As datas partem do momento em que o sistema sobe, então a agenda está sempre atual.
 
 > [!NOTE]
-> Os dados de exemplo não geram eventos. Pra ver uma notificação atravessar o sistema, marque uma consulta pela tela e acompanhe com `docker compose logs -f worker`.
+> Os dados de exemplo não geram eventos. Pra ver uma notificação atravessar o sistema, marque uma consulta pela tela e acompanhe com `docker compose logs -f gestao`.
 
 `docker compose down` para tudo e mantém os dados. `docker compose down -v` apaga o banco, e a clínica de exemplo é recriada na próxima subida.
+
+> [!IMPORTANT]
+> Se você subiu o projeto antes de o Gestão substituir o worker de notificações, rode `docker compose down -v` uma vez. O banco `gestao` só é criado com o volume vazio.
 
 <details>
 <summary><b>Detalhes do ambiente Docker</b></summary>
 
-- O worker vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.0.0`): cada versão do OdontoPrime sobe com o worker com que foi testada.
+- O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.1.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
 - O Postgres e o painel do RabbitMQ usam portas fora do padrão (5433 e 15673) pra não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container, porque as telas chamam a API pelo endereço da própria requisição.
 - Nada de configuração fica dentro das imagens. Senhas e chave do JWT entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO` e `CHAVE_JWT`), no terminal ou num arquivo `.env` na raiz.
 
@@ -218,7 +221,7 @@ Na primeira subida, a API aplica as migrations e cria uma **clínica de exemplo*
 > [!IMPORTANT]
 > Sem a chave de assinatura do passo 2, a API se recusa a subir. É de propósito: a configuração errada aparece na subida, e não no primeiro login. A senha do passo 2 cria o usuário `recepcao` na primeira subida, com a tabela de usuários vazia.
 
-Sem o RabbitMQ a aplicação continua funcionando: os eventos esperam na outbox até o broker voltar. Pra ver as notificações, rode também o [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica).
+Sem o RabbitMQ a aplicação continua funcionando: os eventos esperam na outbox até o broker voltar. Pra ver as notificações e os lembretes, rode também o [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao).
 
 </details>
 
@@ -234,7 +237,7 @@ A solução segue Clean Architecture: as dependências apontam pra dentro, e o d
 | `OdontoPrime.Application` | Casos de uso (`ConsultaService`, `AgendaService`, `BloqueioService`), portas (`IClinicaDbContext`, `IOutbox`) e `RelogioDaClinica` |
 | `OdontoPrime.Infrastructure` | EF Core e PostgreSQL, migrations, interceptors, outbox e RabbitMQ, jobs e o gerador da clínica de exemplo |
 | `OdontoPrime` | API REST, Razor Pages e seus API clients, servidor MCP e autenticação |
-| `Clinica.Contratos` | Records dos eventos, compartilhados com o worker Java |
+| `Clinica.Contratos` | Records dos eventos, compartilhados com o Gestão (Java) |
 | `OdontoPrime.Tests` | Testes de unidade e de integração |
 
 As telas não acessam serviço nem banco: elas consomem a própria API (veja o [padrão API client](#padrão-api-client-telas-que-consomem-a-própria-api)).
@@ -416,7 +419,7 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
   - [ ] Dados pessoais fora dos logs, limite de tentativas na outbox e teste de caos (derrubar o RabbitMQ no meio de agendamentos)
 - **Fase 2, agenda de verdade**
   - [x] Clean Architecture, jornada, bloqueios, encaixe, horários livres, constraint contra conflito e registro de falta
-  - [x] Docker Compose com o sistema inteiro, worker publicado no GHCR e clínica de exemplo
+  - [x] Docker Compose com o sistema inteiro, Gestão publicado no GHCR e clínica de exemplo
 - **Fase 3, a clínica como servidor MCP**
   - [x] 7 ferramentas com escopo pelo token, autenticação JWT, login nas telas e erros traduzidos pro modelo
   - [ ] ADR "MCP como fronteira do domínio" e vídeo de demonstração
@@ -429,7 +432,7 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
 
 ## Recursos
 
-- [ms-notificacao-clinica](https://github.com/NICHOLAST0RRES/ms-notificacao-clinica): o worker Java que consome os eventos
+- [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao): o sistema em Java que consome os eventos, envia notificações e lembretes
 - [Model Context Protocol](https://modelcontextprotocol.io) e o [SDK em C#](https://csharp.sdk.modelcontextprotocol.io)
 - [Transactional Outbox](https://microservices.io/patterns/data/transactional-outbox.html), em microservices.io
 - [Exclusion constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION), na documentação do PostgreSQL
