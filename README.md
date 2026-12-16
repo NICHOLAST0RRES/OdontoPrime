@@ -441,7 +441,6 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
   - [x] Docker Compose com o sistema inteiro, Gestão publicado no GHCR e clínica de exemplo
 - **Fase 3, a clínica como servidor MCP**
   - [x] 7 ferramentas com escopo pelo token, autenticação JWT, login nas telas e erros traduzidos pro modelo
-  - [ ] ADR "MCP como fronteira do domínio" e vídeo de demonstração
   - [ ] Fluxo OAuth do MCP (o Claude Desktop faz o login sozinho)
 - **Fase 4, relacionamento com o paciente** (no [Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao))
   - [x] Spring Modulith, política de lembretes (véspera às 18h ou 2h antes) e avisos pelo Telegram
@@ -456,9 +455,6 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
 
 - [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao): o sistema em Java que consome os eventos, envia notificações e lembretes
 - [Model Context Protocol](https://modelcontextprotocol.io) e o [SDK em C#](https://csharp.sdk.modelcontextprotocol.io)
-- [Transactional Outbox](https://microservices.io/patterns/data/transactional-outbox.html), em microservices.io
-- [Exclusion constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION), na documentação do PostgreSQL
-
 ---
 
 <div align="center">
