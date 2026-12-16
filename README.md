@@ -71,7 +71,7 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 | **Agenda** | Define a jornada semanal de cada dentista, bloqueia períodos (férias, congresso) e vê os horários livres, já com a duração do atendimento e a antecedência mínima de 2h |
 | **Consultas** | Agenda, reagenda e cancela. Marca encaixe fora da jornada, com motivo. Registra a consulta como realizada ou como falta, e vê o que está "aguardando registro" |
 | **Cadastros** | Pacientes (CPF validado, convênio) e profissionais (dentista com CRO, atendente sem CRO), com desativação e reativação |
-| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento. O Gestão envia o lembrete na véspera às 18h, ou 2h antes para quem marcou depois disso |
+| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento, e o paciente recebe o aviso pelo Telegram. O Gestão envia o lembrete na véspera às 18h, ou 2h antes para quem marcou depois disso |
 | **IA** | Pelo Claude Desktop, pergunta horários livres, encontra pacientes, marca, remarca e cancela, com as permissões de funcionário |
 
 Os tipos de atendimento têm duração padrão (Avaliação 30 min, Limpeza 45, Restauração 60, Canal 90, Urgência 30), ajustável em passos de 15 minutos até o máximo de cada tipo.
@@ -170,12 +170,31 @@ Na primeira subida, a API aplica as migrations e cria uma **clínica de exemplo*
 > [!IMPORTANT]
 > Se você subiu o projeto antes de o Gestão substituir o worker de notificações, rode `docker compose down -v` uma vez. O banco `gestao` só é criado com o volume vazio.
 
+### Avisos pelo Telegram
+
+O Gestão envia ao paciente, por um bot do Telegram, a confirmação de marcação, remarcação e cancelamento, e o lembrete da consulta. Sem token, o canal fica desligado e o resto do sistema funciona igual.
+
+1. No Telegram, abra o [@BotFather](https://t.me/BotFather), mande `/newbot` e guarde o token que ele devolve.
+2. Crie um arquivo `.env` na raiz do projeto, com o token, e suba o compose de novo:
+
+   ```bash
+   echo "TELEGRAM_TOKEN=cole-o-token-aqui" >> .env
+   docker compose up -d
+   ```
+
+3. Abra o seu bot, mande `/start` e toque em **Compartilhar meu telefone**. Depois, marque pela tela uma consulta pra um paciente com esse telefone: a confirmação chega no Telegram.
+
+> [!WARNING]
+> O token vale como senha do bot. O `.env` já está no `.gitignore`: nunca coloque o token no `docker-compose.yml` nem em outro arquivo versionado.
+
+O bot só aceita o contato do próprio usuário, em conversa privada. Os detalhes da vinculação e do envio estão no [README do Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao#canal-telegram).
+
 <details>
 <summary><b>Detalhes do ambiente Docker</b></summary>
 
-- O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.1.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
+- O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.2.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
 - O Postgres e o painel do RabbitMQ usam portas fora do padrão (5433 e 15673) pra não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container, porque as telas chamam a API pelo endereço da própria requisição.
-- Nada de configuração fica dentro das imagens. Senhas e chave do JWT entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO` e `CHAVE_JWT`), no terminal ou num arquivo `.env` na raiz.
+- Nada de configuração fica dentro das imagens. Senhas, chave do JWT e token do bot entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO`, `CHAVE_JWT` e `TELEGRAM_TOKEN`), no terminal ou num arquivo `.env` na raiz.
 
 </details>
 
@@ -424,6 +443,9 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
   - [x] 7 ferramentas com escopo pelo token, autenticação JWT, login nas telas e erros traduzidos pro modelo
   - [ ] ADR "MCP como fronteira do domínio" e vídeo de demonstração
   - [ ] Fluxo OAuth do MCP (o Claude Desktop faz o login sozinho)
+- **Fase 4, relacionamento com o paciente** (no [Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao))
+  - [x] Spring Modulith, política de lembretes (véspera às 18h ou 2h antes) e avisos pelo Telegram
+  - [ ] Confirmação de presença pelo Telegram, com resposta de volta ao Atendimento
 - **Próximas fases**
   - [ ] Agente de agendamento no Telegram, em Java com Spring AI e Amazon Bedrock, usando as ferramentas MCP
   - [ ] Guardrails e avaliação do agente, e rastreamento de ponta a ponta com OpenTelemetry
