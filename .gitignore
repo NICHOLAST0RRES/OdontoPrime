@@ -11,3 +11,6 @@ obj/
 
 # VS Code (se usar)
 .vscode/
+
+# Senhas e token do bot do Telegram, lidos pelo docker compose
+.env
