@@ -50,7 +50,7 @@ services:
         condition: service_healthy
 
   gestao:
-    image: ghcr.io/nicholast0rres/odontoprime-gestao:1.2.0
+    image: ghcr.io/nicholast0rres/odontoprime-gestao:1.3.0
     environment:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/gestao"
       DB_USUARIO: postgres

@@ -43,10 +43,13 @@ O OdontoPrime é o sistema de uma clínica odontológica fictícia, feito como p
                                         │ publisher confirms
                                         ▼
                    RabbitMQ (exchange topic "clinica.eventos")
-                                        │
-                                        ▼
-         odontoprime-gestao (Java 17 / Spring Boot 4): Inbox, retry, DLQ e lembretes
+                                 │            ▲
+                    eventos de   │            │  respostas do paciente
+                    consulta     ▼            │  (confirma, remarca, cancela)
+       odontoprime-gestao (Java 17 / Spring Boot 4): Inbox, lembretes e Telegram
 ```
+
+O caminho também volta: quando o paciente responde ao lembrete pelo Telegram, o Gestão publica a resposta, e o `ConsumidorDeRespostas` do Atendimento aplica na consulta por um [Inbox](#inbox-as-respostas-do-paciente).
 
 A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmos casos de uso**. Nenhuma delas tem regra de negócio própria.
 
@@ -62,7 +65,8 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 - **IA com as regras da recepção**: 7 ferramentas MCP, com o escopo do paciente vindo do token JWT, nunca de um parâmetro que o modelo preenche.
 - **Segurança em todas as portas**: JWT na API e no MCP, e login das telas por cookie, com o token guardado no servidor (BFF).
 - **Tempo sob controle**: `TimeProvider` em tudo, inclusive na validade dos tokens. Os testes viajam no tempo.
-- **160 testes no CI**, sendo 84 de integração com PostgreSQL e RabbitMQ reais (Testcontainers).
+- **Mensagens nos dois sentidos**: o Atendimento publica pela outbox e consome as respostas do paciente por um [Inbox](#inbox-as-respostas-do-paciente) idempotente, com a mudança na consulta e o registro do evento na mesma transação.
+- **169 testes no CI**, sendo 90 de integração com PostgreSQL e RabbitMQ reais (Testcontainers).
 
 ## Funcionalidades
 
@@ -71,7 +75,8 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 | **Agenda** | Define a jornada semanal de cada dentista, bloqueia períodos (férias, congresso) e vê os horários livres, já com a duração do atendimento e a antecedência mínima de 2h |
 | **Consultas** | Agenda, reagenda e cancela. Marca encaixe fora da jornada, com motivo. Registra a consulta como realizada ou como falta, e vê o que está "aguardando registro" |
 | **Cadastros** | Pacientes (CPF validado, convênio) e profissionais (dentista com CRO, atendente sem CRO), com desativação e reativação |
-| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento, e o paciente recebe o aviso pelo Telegram. O Gestão envia o lembrete na véspera às 18h, ou 2h antes para quem marcou depois disso |
+| **Notificações** | Cada marcação, remarcação e cancelamento vira um evento, e o paciente recebe o aviso pelo Telegram. O Gestão envia o lembrete na véspera às 18h e outro 2h antes (nunca antes das 7h) |
+| **Confirmação** | O paciente responde ao lembrete com um toque: **Confirmo**, **Preciso remarcar** ou **Não vou comparecer**. A agenda mostra o selo "Confirmada" ou "Pede remarcação", e o "não vou" cancela a consulta e libera o horário |
 | **IA** | Pelo Claude Desktop, pergunta horários livres, encontra pacientes, marca, remarca e cancela, com as permissões de funcionário |
 
 Os tipos de atendimento têm duração padrão (Avaliação 30 min, Limpeza 45, Restauração 60, Canal 90, Urgência 30), ajustável em passos de 15 minutos até o máximo de cada tipo.
@@ -134,11 +139,27 @@ A outbox fecha essa janela: o evento vira uma linha no **mesmo banco e na mesma 
 
 **O custo:** a entrega é *pelo menos uma vez*. Se a aplicação cair depois de publicar e antes de marcar `PublicadoEm`, a mensagem sai de novo no ciclo seguinte. Por isso o consumidor precisa ser idempotente. Além disso, o evento chega com até cerca de 2 segundos de atraso, e a tabela precisa da faxina descrita no passo 6.
 
-| Evento | Routing key |
-|---|---|
-| `ConsultaAgendada` | `consulta.agendada` |
-| `ConsultaReagendada` | `consulta.reagendada` |
-| `ConsultaCancelada` | `consulta.cancelada` |
+| Evento | Routing key | Publica | Consome |
+|---|---|---|---|
+| `ConsultaAgendada` | `consulta.agendada` | Atendimento (outbox) | Gestão |
+| `ConsultaReagendada` | `consulta.reagendada` | Atendimento (outbox) | Gestão |
+| `ConsultaCancelada` | `consulta.cancelada` | Atendimento (outbox) | Gestão |
+| `PresencaConfirmada` | `presenca.confirmada` | Gestão (registro do Modulith) | Atendimento |
+| `RemarcacaoSolicitada` | `remarcacao.solicitada` | Gestão (registro do Modulith) | Atendimento |
+| `CancelamentoSolicitado` | `cancelamento.solicitado` | Gestão (registro do Modulith) | Atendimento |
+
+### Inbox: as respostas do paciente
+
+O Atendimento também consome eventos: as respostas do paciente ao lembrete, que o [Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao#confirmação-de-presença) publica. O `ConsumidorDeRespostas` (um `BackgroundService` com o `RabbitMQ.Client`) ouve a fila `clinica.atendimento.respostas-do-paciente`, ligada às três routing keys, e o `ProcessadorDeRespostas` aplica cada uma:
+
+1. **Repetido não passa.** O `EventoId` do evento é a chave da tabela `InboxMensagens`. O mesmo evento duas vezes (reenvio do Gestão ou reentrega do RabbitMQ) bate na chave e é descartado.
+2. **O Atendimento tem a palavra final.** A resposta só vale se a consulta continua agendada no horário que o lembrete mostrou e ainda não começou. Se a recepção remarcou ou cancelou no meio do caminho, o evento é registrado como `Ignorada` e nada muda.
+3. **Tudo na mesma transação.** O registro no Inbox, a mudança na consulta e, no cancelamento, o `ConsultaCancelada` na outbox vão num `SaveChanges` só. O cancelamento passa pelo mesmo `ConsultaService.CancelarAsync` da tela.
+4. **Ack depois do commit.** A mensagem só sai da fila depois que o banco confirmou. Falha passageira ganha 3 tentativas; mensagem inválida vai direto pra DLQ do Atendimento (`clinica.atendimento.dlq`), separada da do Gestão.
+
+O cancelamento fecha uma volta completa pelos dois sistemas: o paciente toca em "Sim, cancelar", o Atendimento cancela, o `ConsultaCancelada` volta pro Gestão, que desfaz o lembrete das 2h e avisa o paciente que a consulta foi cancelada.
+
+O Inbox do Gestão e o do Atendimento seguem a mesma ideia com adaptações: o Gestão usa o `MessageId` do cabeçalho (que a outbox do .NET fixa) e confere a ordem pelo `OcorridoEm`; o Atendimento usa o `EventoId` do corpo (o Modulith não fixa um id no cabeçalho) e confere a validade pela própria consulta.
 
 ## Começar
 
@@ -182,7 +203,7 @@ O Gestão envia ao paciente, por um bot do Telegram, a confirmação de marcaç�
    docker compose up -d
    ```
 
-3. Abra o seu bot, mande `/start` e toque em **Compartilhar meu telefone**. Depois, marque pela tela uma consulta pra um paciente com esse telefone: a confirmação chega no Telegram.
+3. Abra o seu bot, mande `/start` e toque em **Compartilhar meu telefone**. Depois, marque pela tela uma consulta pra um paciente com esse telefone: a confirmação chega no Telegram. O lembrete chega com os botões **Confirmo**, **Preciso remarcar** e **Não vou comparecer**, e a resposta aparece na tela de Consultas.
 
 > [!WARNING]
 > O token vale como senha do bot. O `.env` já está no `.gitignore`: nunca coloque o token no `docker-compose.yml` nem em outro arquivo versionado.
@@ -192,7 +213,7 @@ O bot só aceita o contato do próprio usuário, em conversa privada. Os detalhe
 <details>
 <summary><b>Detalhes do ambiente Docker</b></summary>
 
-- O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.2.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
+- O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.3.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
 - O Postgres e o painel do RabbitMQ usam portas fora do padrão (5433 e 15673) pra não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container, porque as telas chamam a API pelo endereço da própria requisição.
 - Nada de configuração fica dentro das imagens. Senhas, chave do JWT e token do bot entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO`, `CHAVE_JWT` e `TELEGRAM_TOKEN`), no terminal ou num arquivo `.env` na raiz.
 
@@ -254,9 +275,9 @@ A solução segue Clean Architecture: as dependências apontam pra dentro, e o d
 |---|---|
 | `OdontoPrime.Domain` | Entidades e regras puras: `Consulta`, `Intervalo`, `PeriodoDeTrabalho`, `RegraDaAgenda`, `CalculadoraDeHorariosLivres`, `Cpf` |
 | `OdontoPrime.Application` | Casos de uso (`ConsultaService`, `AgendaService`, `BloqueioService`), portas (`IClinicaDbContext`, `IOutbox`) e `RelogioDaClinica` |
-| `OdontoPrime.Infrastructure` | EF Core e PostgreSQL, migrations, interceptors, outbox e RabbitMQ, jobs e o gerador da clínica de exemplo |
+| `OdontoPrime.Infrastructure` | EF Core e PostgreSQL, migrations, interceptors, outbox, inbox e RabbitMQ, jobs e o gerador da clínica de exemplo |
 | `OdontoPrime` | API REST, Razor Pages e seus API clients, servidor MCP e autenticação |
-| `Clinica.Contratos` | Records dos eventos, compartilhados com o Gestão (Java) |
+| `Clinica.Contratos` | Records dos eventos, nos dois sentidos: os que o Atendimento publica e as respostas que o Gestão publica |
 | `OdontoPrime.Tests` | Testes de unidade e de integração |
 
 As telas não acessam serviço nem banco: elas consomem a própria API (veja o [padrão API client](#padrão-api-client-telas-que-consomem-a-própria-api)).
@@ -400,7 +421,7 @@ A API recebe e devolve datas em UTC. Quem converte pro horário da clínica são
 
 ## Testes
 
-**160 testes**: 76 de unidade e 84 de integração, com xUnit v3. O GitHub Actions roda tudo em cada push no `main` e em cada pull request.
+**169 testes**: 79 de unidade e 90 de integração, com xUnit v3. O GitHub Actions roda tudo em cada push no `main` e em cada pull request.
 
 Os testes de integração sobem **PostgreSQL e RabbitMQ reais** com Testcontainers e a aplicação inteira com `WebApplicationFactory`, com um relógio controlado. Não há banco em memória: a constraint, o `SKIP LOCKED`, as migrations, os publisher confirms, o JWT e o servidor MCP são exercitados de verdade.
 
@@ -409,7 +430,8 @@ Os testes de integração sobem **PostgreSQL e RabbitMQ reais** com Testcontaine
 | Regras da agenda | Sobreposição de períodos, jornada no fuso certo, grade de 15 minutos, durações e encaixe com motivo |
 | Agenda com banco | Horários livres de ponta a ponta, constraint contra sobreposição e 10 gravações simultâneas resultando numa consulta só |
 | Ciclo da consulta | Cancelar só antes do início, realizada e falta só depois, auditoria no relógio da aplicação |
-| Mensageria | Consulta e evento na mesma transação, ordem preservada e contrato JSON dos eventos estável |
+| Mensageria | Consulta e evento na mesma transação, ordem preservada e contrato JSON dos eventos estável, nos dois sentidos |
+| Respostas do paciente | Confirmação, remarcação e cancelamento aplicados uma vez só, resposta pra um horário que mudou ignorada, mensagem inválida na DLQ e o caminho pelo RabbitMQ de verdade |
 | Segurança | Rota sem token recusada, token forjado ou vencido recusado e telas exigindo login |
 | Servidor MCP | Paciente sem acesso à consulta de outro, horários no fuso da clínica e erros legíveis pro modelo |
 | Dados de exemplo | Clínica gerada uma vez só, dentro das regras e sem eventos |
@@ -444,7 +466,7 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
   - [ ] Fluxo OAuth do MCP (o Claude Desktop faz o login sozinho)
 - **Fase 4, relacionamento com o paciente** (no [Gestão](https://github.com/NICHOLAST0RRES/odontoprime-gestao))
   - [x] Spring Modulith, política de lembretes (véspera às 18h ou 2h antes) e avisos pelo Telegram
-  - [ ] Confirmação de presença pelo Telegram, com resposta de volta ao Atendimento
+  - [x] Confirmação de presença pelo Telegram (confirmo, remarcar, não vou), com resposta de volta ao Atendimento por um Inbox
 - **Próximas fases**
   - [ ] Agente de agendamento no Telegram, em Java com Spring AI e Amazon Bedrock, usando as ferramentas MCP
   - [ ] Guardrails e avaliação do agente, e rastreamento de ponta a ponta com OpenTelemetry
@@ -453,7 +475,7 @@ O projeto evolui por fases, com foco em práticas de backend e no uso responsáv
 
 ## Recursos
 
-- [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao): o sistema em Java que consome os eventos, envia notificações e lembretes
+- [odontoprime-gestao](https://github.com/NICHOLAST0RRES/odontoprime-gestao): o sistema em Java que consome os eventos, envia notificações e lembretes e publica as respostas do paciente
 - [Model Context Protocol](https://modelcontextprotocol.io) e o [SDK em C#](https://csharp.sdk.modelcontextprotocol.io)
 ---
 
