@@ -4,6 +4,7 @@ using Npgsql;
 using OdontoPrime.Application;
 using OdontoPrime.Domain;
 using OdontoPrime.Domain.Models;
+using OdontoPrime.Infra.Mensageria.Inbox;
 using OdontoPrime.Infra.Mensageria.Outbox;
 
 namespace OdontoPrime.Data;
@@ -85,6 +86,7 @@ public class AppDbContext : DbContext , IClinicaDbContext
     public DbSet<Convenio> Convenios => Set<Convenio>();
     
     public DbSet<OutboxMensagem> OutboxMensagens => Set<OutboxMensagem>();
+    public DbSet<InboxMensagem> InboxMensagens => Set<InboxMensagem>();
     public DbSet<Profissional> Profissionais { get; set; }
     public DbSet<TipoProfissional> TipoProfissionais { get; set; }
     

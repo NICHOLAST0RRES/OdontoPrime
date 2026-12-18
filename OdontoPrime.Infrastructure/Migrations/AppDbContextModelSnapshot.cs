@@ -101,8 +101,14 @@ namespace OdontoPrime.Migrations
                     b.Property<Guid>("PacienteId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("PresencaConfirmadaEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ProfissionalId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RemarcacaoSolicitadaEm")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("StatusConsultaId")
                         .HasColumnType("integer");
@@ -389,6 +395,29 @@ namespace OdontoPrime.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("OdontoPrime.Infra.Mensageria.Inbox.InboxMensagem", b =>
+                {
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ProcessadaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("EventoId");
+
+                    b.ToTable("InboxMensagens", (string)null);
                 });
 
             modelBuilder.Entity("OdontoPrime.Infra.Mensageria.Outbox.OutboxMensagem", b =>

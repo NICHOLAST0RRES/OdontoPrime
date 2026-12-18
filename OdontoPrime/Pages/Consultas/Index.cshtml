@@ -29,7 +29,18 @@
                     <span class="badge bg-warning text-dark" title="@consulta.MotivoEncaixe">Encaixe</span>
                 }
             </td>
-            <td><span class="badge @badge">@consulta.Status</span></td>
+            <td>
+                <span class="badge @badge">@consulta.Status</span>
+                @* A resposta do paciente ao lembrete só interessa enquanto a consulta está agendada. *@
+                @if (consulta.Status == "Agendada" && consulta.RemarcacaoSolicitadaEm is not null)
+                {
+                    <span class="badge bg-warning text-dark" title="O paciente pediu pelo Telegram pra remarcar">Pede remarcação</span>
+                }
+                else if (consulta.Status == "Agendada" && consulta.PresencaConfirmadaEm is not null)
+                {
+                    <span class="badge bg-success" title="O paciente confirmou pelo Telegram">Confirmada</span>
+                }
+            </td>
             <td>@(consulta.Observacao ?? "-")</td>
             <td class="text-end">
                 @if (aguardando)

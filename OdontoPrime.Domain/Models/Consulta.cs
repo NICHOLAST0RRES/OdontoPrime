@@ -32,6 +32,10 @@ public class Consulta :  IAuditavel, ISoftDelete
     public string? MotivoEncaixe { get; private set; }
     public Intervalo Periodo => new(DataHora, Fim);   // calculado, não vai pro banco
 
+    // Respostas do paciente ao lembrete, que chegam do Gestão pelo Telegram.
+    public DateTime? PresencaConfirmadaEm { get; private set; }
+    public DateTime? RemarcacaoSolicitadaEm { get; private set; }
+
     private Consulta()
     {
     }
@@ -78,6 +82,30 @@ public class Consulta :  IAuditavel, ISoftDelete
         // O novo horário é avaliado de novo pelo service: pode deixar de ser, ou passar a ser, encaixe.
         Encaixe = false;
         MotivoEncaixe = null;
+
+        // Horário novo pede confirmação nova, e o pedido de remarcação, se havia, foi atendido.
+        PresencaConfirmadaEm = null;
+        RemarcacaoSolicitadaEm = null;
+    }
+
+    // A resposta ao lembrete só vale se a consulta continua agendada no horário que o lembrete
+    // mostrou e ainda não começou. Entre o toque no Telegram e a chegada do evento, a recepção
+    // pode ter remarcado ou cancelado.
+    public bool AceitaRespostaDoLembrete(DateTime dataHoraDoLembreteUtc, DateTime agoraUtc)
+        => StatusConsultaId == StatusConsulta.AgendadaId
+           && DataHora == dataHoraDoLembreteUtc
+           && !JaComecou(agoraUtc);
+
+    public void ConfirmarPresenca(DateTime agoraUtc)
+    {
+        ExigirAgendada("ter a presença confirmada");
+        PresencaConfirmadaEm ??= agoraUtc;   // vale a primeira confirmação
+    }
+
+    public void RegistrarPedidoDeRemarcacao(DateTime agoraUtc)
+    {
+        ExigirAgendada("receber pedido de remarcação");
+        RemarcacaoSolicitadaEm ??= agoraUtc;
     }
 
     public void MarcarComoEncaixe(string motivo)
@@ -124,6 +152,12 @@ public class Consulta :  IAuditavel, ISoftDelete
     }
     
     private bool JaComecou(DateTime agoraUtc) => agoraUtc >= DataHora;
+
+    private void ExigirAgendada(string acao)
+    {
+        if (StatusConsultaId != StatusConsulta.AgendadaId)
+            throw new InvalidOperationException($"Só consulta agendada pode {acao}.");
+    }
 
 // Realizada e falta seguem a mesma regra: só consulta agendada, e só depois do início.
     private void ExigirAgendadaEJaComecada(DateTime agoraUtc, string registro)

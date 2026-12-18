@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using OdontoPrime.Infra.Mensageria.Inbox;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using Microsoft.EntityFrameworkCore;
 using OdontoPrime.Data;
@@ -39,6 +40,7 @@ public class AppDeTeste(string postgres, string rabbitMq, RelogioDeTeste relogio
             // Os jobs não rodam sozinhos no teste: o teste chama um ciclo quando quiser.
             RemoverHostedService<RelayDaOutbox>(services);
             RemoverHostedService<ManutencaoDaOutbox>(services);
+            RemoverHostedService<ConsumidorDeRespostas>(services);
         });
     }
 
