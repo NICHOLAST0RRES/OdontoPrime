@@ -14,4 +14,8 @@ public record ConsultaResponseDTO
     public string? Observacao { get; set; }
     public bool Encaixe { get; set; }
     public string? MotivoEncaixe { get; set; }
+
+    // Respostas do paciente ao lembrete, pelo Telegram (mapeadas pelo nome, sem configuração no AutoMapper).
+    public DateTime? PresencaConfirmadaEm { get; set; }
+    public DateTime? RemarcacaoSolicitadaEm { get; set; }
 }

@@ -12,6 +12,7 @@ using OdontoPrime.Data.Configurations;
 using OdontoPrime.Infra.Dados;
 using OdontoPrime.Infra.Interceptors;
 using OdontoPrime.Infra.Mensageria;
+using OdontoPrime.Infra.Mensageria.Inbox;
 using OdontoPrime.Infra.Mensageria.Outbox;
 using OdontoPrime.Mappings;
 using OdontoPrime.Services;
@@ -114,6 +115,10 @@ builder.Services.AddScoped<IClinicaDbContext>(sp => sp.GetRequiredService<AppDbC
 // background services
 builder.Services.AddHostedService<RelayDaOutbox>();
 builder.Services.AddHostedService<ManutencaoDaOutbox>();
+
+// Respostas do paciente que chegam do Gestão: o consumidor ouve a fila, o processador aplica (um por mensagem).
+builder.Services.AddScoped<ProcessadorDeRespostas>();
+builder.Services.AddHostedService<ConsumidorDeRespostas>();
 
 
 // Add services to the container.
