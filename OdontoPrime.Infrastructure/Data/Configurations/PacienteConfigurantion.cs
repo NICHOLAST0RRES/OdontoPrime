@@ -14,6 +14,9 @@ public class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
         builder.Property(p => p.Nome).HasMaxLength(150).IsRequired();
         builder.Property(p => p.Cpf).HasMaxLength(11).IsRequired();
         builder.HasIndex(p => p.Cpf).IsUnique();
+        // Índice sem unicidade: mãe e filho podem ter o mesmo telefone.
+        builder.Property(p => p.TelefoneNormalizado).HasMaxLength(13);
+        builder.HasIndex(p => p.TelefoneNormalizado);
         builder.HasQueryFilter(p => p.Ativo);
 
         

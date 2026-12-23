@@ -4,6 +4,7 @@ public class Perfis
 {
     public const string Funcionario = "funcionario";
     public const string Paciente = "paciente";
+    public const string Servico = "servico";
 }
 
 public static class TiposDeClaim

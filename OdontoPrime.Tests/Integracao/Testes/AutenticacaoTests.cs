@@ -101,7 +101,7 @@ public class AutenticacaoTests (InfraDeTeste infra) : TesteDeIntegracao(infra)
 
     // ---------- Apoio ----------
 
-    private async Task CriarRecepcaoAsync()
+private async Task CriarRecepcaoAsync() 
     {
         using var escopo = NovoEscopo();
         var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using OdontoPrime.Api.Dtos.Autenticacao;
+using OdontoPrime.Application;
 using OdontoPrime.Autenticacao;
 using Microsoft.AspNetCore.Authorization;
 using OdontoPrime.Autenticacao;
@@ -35,5 +36,23 @@ public class AutenticacaoController (AutenticacaoService servico) : ControllerBa
         return resultado.Sucesso
             ? Ok(new AutenticacaoDtos.TokenResponseDTO(resultado.Valor!.Token, resultado.Valor.ExpiraEm))
             : NotFound(resultado.Erro);
+    }
+
+    // POST /Autenticacao/token-paciente-por-telefone — só o Gestão, com a chave dele.
+    [HttpPost("token-paciente-por-telefone")]
+    [Authorize(Policy = Esquemas.PoliticaDoGestao)]
+    public async Task<IActionResult> TokenDePacientePorTelefone(AutenticacaoDtos.TokenPorTelefoneRequestDTO dto)
+    {
+        var resultado = await servico.TokenParaPacientePorTelefoneAsync(dto.Telefone, User.Identity!.Name!);
+
+        if (resultado.Sucesso)
+            return Ok(new AutenticacaoDtos.TokenResponseDTO(resultado.Valor!.Token, resultado.Valor.ExpiraEm));
+
+        return resultado.TipoErro switch
+        {
+            TipoError.NaoEncontrado => NotFound(resultado.Erro),
+            TipoError.Conflito => Conflict(resultado.Erro),
+            _ => BadRequest(resultado.Erro)
+        };
     }
 }

@@ -189,12 +189,18 @@ namespace OdontoPrime.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("TelefoneNormalizado")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ConvenioId");
 
                     b.HasIndex("Cpf")
                         .IsUnique();
+
+                    b.HasIndex("TelefoneNormalizado");
 
                     b.ToTable("Pacientes", (string)null);
                 });

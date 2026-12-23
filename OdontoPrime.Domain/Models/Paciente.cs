@@ -10,6 +10,7 @@ public class Paciente : IAuditavel , ISoftDelete
     public string Nome { get; private set; } = null!;
     public string Cpf { get; private set; } = null!;
     public string Telefone { get; private set; } = null!;
+    public string? TelefoneNormalizado { get; private set; }   // 55 + DDD + número, pra achar o paciente pelo telefone
     public string Email { get; private set; } = null!;
     public int ConvenioId { get; private set; }
     public Convenio Convenio { get; private set; } = null!;
@@ -51,6 +52,7 @@ public class Paciente : IAuditavel , ISoftDelete
         Nome = nome;
         Cpf = cpfNormalizado;
         Telefone = telefone;
+        TelefoneNormalizado = Telefones.Normalizar(telefone);
         Email = email;
         ConvenioId = convenioId;
         Ativo = true;
@@ -70,6 +72,7 @@ public class Paciente : IAuditavel , ISoftDelete
 
         Nome = nome;
         Telefone = telefone;
+        TelefoneNormalizado = Telefones.Normalizar(telefone);
         Email = email;
         ConvenioId = convenioId;
     }

@@ -9,4 +9,6 @@ public class AutenticacaoDtos
     public record TokenResponseDTO(string Token, DateTimeOffset ExpiraEm);
 
     public record TokenPacienteRequestDTO([Required] Guid PacienteId);
+
+    public record TokenPorTelefoneRequestDTO([Required] string Telefone);
 }
