@@ -15,6 +15,9 @@ public class OpcoesDeAutenticacao
     public int HorasDoTokenDeFuncionario { get; set; } = 8;    // um turno
     public int MinutosDoTokenDePaciente { get; set; } = 60;
 
+    // Chave que o Gestão manda pra pedir token de paciente. Vazia = rota fechada. Nunca no appsettings.
+    public string? ChaveDoGestao { get; set; }
+
     // Só usada pra criar a "recepcao" num banco sem nenhum usuário.
     public string? SenhaDoUsuarioInicial { get; set; }
 }

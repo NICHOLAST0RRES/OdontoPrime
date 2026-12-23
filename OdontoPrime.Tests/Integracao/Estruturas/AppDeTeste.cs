@@ -15,6 +15,8 @@ namespace OdontoPrime.Tests;
 public class AppDeTeste(string postgres, string rabbitMq, RelogioDeTeste relogio)
     : WebApplicationFactory<Program>
 {
+    public const string ChaveDoGestao = "chave-do-gestao-so-pra-testes-com-mais-de-32";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, config) =>
@@ -22,6 +24,7 @@ public class AppDeTeste(string postgres, string rabbitMq, RelogioDeTeste relogio
             {
                 ["ConnectionStrings:DefaultConnection"] = postgres,
                 ["Autenticacao:ChaveDeAssinatura"] = "chave-so-pra-testes-com-mais-de-32-caracteres",
+                ["Autenticacao:ChaveDoGestao"] = ChaveDoGestao,
                 // Os testes não usam o user-secrets da máquina: sem senha, o usuário inicial não é criado.
                 ["Autenticacao:SenhaDoUsuarioInicial"] = "",
                 ["RabbitMq:ConnectionString"] = rabbitMq

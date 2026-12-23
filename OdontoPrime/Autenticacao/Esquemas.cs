@@ -10,4 +10,8 @@ public static class Esquemas
     
     // Quem pode usar o servidor MCP: qualquer usuário da clínica com token JWT.
     public const string PoliticaDoMcp = "UsuarioDaClinica";
+
+    // O Gestão se identifica por uma chave própria, que só abre a rota do token por telefone.
+    public const string ChaveDoGestao = "ChaveDoGestao";
+    public const string PoliticaDoGestao = "Gestao";
 }

@@ -18,6 +18,7 @@ using OdontoPrime.Mappings;
 using OdontoPrime.Services;
 using ModelContextProtocol.AspNetCore;
 using OdontoPrime.Mpc;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -45,9 +46,11 @@ builder.Services.AddScoped<AgendaService>();
 builder.Services.AddOptions<OpcoesDeAutenticacao>()
     .Bind(builder.Configuration.GetSection(OpcoesDeAutenticacao.Secao))
     .ValidateDataAnnotations()
+    .Validate(o => string.IsNullOrEmpty(o.ChaveDoGestao) || o.ChaveDoGestao.Length >= 32,
+        "Autenticacao:ChaveDoGestao precisa ter pelo menos 32 caracteres, ou ficar vazia.")
     .ValidateOnStart();
 
-// Dois esquemas: JWT pra API (padrão) e cookie pras telas da recepção.
+// Três esquemas: JWT pra API (padrão), cookie pras telas da recepção e chave de serviço pro Gestão.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer()
     .AddCookie(Esquemas.Telas, cookie =>
@@ -58,7 +61,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         cookie.Cookie.HttpOnly = true;                 // o JavaScript da página não lê o cookie
         cookie.Cookie.SameSite = SameSiteMode.Lax;
         cookie.SlidingExpiration = false;              // vence junto com o token guardado dentro dele
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, ChaveDoGestaoHandler>(Esquemas.ChaveDoGestao, _ => { });
 
 // Configurado depois, com as opções e o relógio vindos do contêiner (nos testes, o relógio de teste).
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -81,6 +85,11 @@ builder.Services.AddAuthorization(opcoes =>
     opcoes.AddPolicy(Esquemas.PoliticaDoMcp, politica => politica
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
         .RequireRole(Perfis.Funcionario, Perfis.Paciente));
+
+    // A rota do token por telefone só aceita o Gestão, pela chave dele (nunca por JWT nem pelo cookie).
+    opcoes.AddPolicy(Esquemas.PoliticaDoGestao, politica => politica
+        .AddAuthenticationSchemes(Esquemas.ChaveDoGestao)
+        .RequireRole(Perfis.Servico));
 });
 
 

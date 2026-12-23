@@ -66,7 +66,7 @@ A tela, a API REST e o servidor MCP são **três portas de entrada para os mesmo
 - **Segurança em todas as portas**: JWT na API e no MCP, e login das telas por cookie, com o token guardado no servidor (BFF).
 - **Tempo sob controle**: `TimeProvider` em tudo, inclusive na validade dos tokens. Os testes viajam no tempo.
 - **Mensagens nos dois sentidos**: o Atendimento publica pela outbox e consome as respostas do paciente por um [Inbox](#inbox-as-respostas-do-paciente) idempotente, com a mudança na consulta e o registro do evento na mesma transação.
-- **169 testes no CI**, sendo 90 de integração com PostgreSQL e RabbitMQ reais (Testcontainers).
+- **195 testes no CI**, sendo 103 de integração com PostgreSQL e RabbitMQ reais (Testcontainers).
 
 ## Funcionalidades
 
@@ -215,7 +215,7 @@ O bot só aceita o contato do próprio usuário, em conversa privada. Os detalhe
 
 - O Gestão vem de uma imagem publicada no GHCR, com a versão fixa no `docker-compose.yml` (`1.3.0`): cada versão do OdontoPrime sobe com o Gestão com que foi testada.
 - O Postgres e o painel do RabbitMQ usam portas fora do padrão (5433 e 15673) pra não conflitar com instalações locais. A API usa a mesma porta dentro e fora do container, porque as telas chamam a API pelo endereço da própria requisição.
-- Nada de configuração fica dentro das imagens. Senhas, chave do JWT e token do bot entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO`, `CHAVE_JWT` e `TELEGRAM_TOKEN`), no terminal ou num arquivo `.env` na raiz.
+- Nada de configuração fica dentro das imagens. Senhas, chave do JWT e token do bot entram por variável de ambiente (`POSTGRES_SENHA`, `RABBIT_USUARIO`, `RABBIT_SENHA`, `SENHA_RECEPCAO`, `CHAVE_JWT`, `CHAVE_DO_GESTAO` e `TELEGRAM_TOKEN`), no terminal ou num arquivo `.env` na raiz.
 
 </details>
 
@@ -375,12 +375,19 @@ O token de funcionário vale 8 horas. Depois disso, gere outro e troque na confi
 | Telas | Cookie `HttpOnly`, com o JWT guardado do lado do servidor | Recepção |
 | API REST | JWT Bearer, perfil `funcionario` | Telas e integrações |
 | `/mcp` | JWT Bearer, perfil `funcionario` ou `paciente` | Claude Desktop e agente de IA |
+| `/Autenticacao/token-paciente-por-telefone` | Chave de serviço no cabeçalho `X-Chave-Do-Gestao`, perfil `servico` | Gestão |
 
 O token de funcionário (8h) sai do login. O token de paciente (1h) é emitido por quem já é confiável, em `POST /Autenticacao/token-paciente`, e fica preso àquele paciente.
 
+O Gestão conhece o paciente só pelo telefone vinculado no Telegram. Pra agir em nome dele, manda esse telefone em `POST /Autenticacao/token-paciente-por-telefone` e recebe o mesmo token de 1h. A chave do Gestão não abre nenhuma outra rota, e cada emissão fica no log, sem o telefone. Se o número for de mais de um paciente (mãe e filho, por exemplo), a resposta é 409: na dúvida, nenhum token sai. Sem `CHAVE_DO_GESTAO` configurada, a rota fica fechada. Pra gerar a chave:
+
+```bash
+echo "CHAVE_DO_GESTAO=$(openssl rand -hex 32)" >> .env
+```
+
 ## API REST
 
-Todas as rotas exigem token de funcionário, menos o login. A documentação interativa fica em `/swagger`.
+Todas as rotas exigem token de funcionário, menos o login e a do token por telefone, que é só do Gestão. A documentação interativa fica em `/swagger`.
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/Autenticacao/login \
@@ -397,6 +404,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/Consulta
 |---|---|---|
 | `POST` | `/Autenticacao/login` | Login da recepção (rota aberta) |
 | `POST` | `/Autenticacao/token-paciente` | Token restrito a um paciente |
+| `POST` | `/Autenticacao/token-paciente-por-telefone` | O mesmo token, a partir do telefone (só o Gestão, com a chave dele) |
 | `GET` | `/Agenda/horarios-livres?de=&ate=&tipoAtendimentoId=&profissionalId=` | Horários livres (`profissionalId` é opcional) |
 | `GET` `POST` | `/Consulta` | Lista e agenda (`motivoEncaixe` pra marcar fora da jornada) |
 | `GET` | `/Consulta/{id}` | Busca uma consulta |
@@ -421,7 +429,7 @@ A API recebe e devolve datas em UTC. Quem converte pro horário da clínica são
 
 ## Testes
 
-**169 testes**: 79 de unidade e 90 de integração, com xUnit v3. O GitHub Actions roda tudo em cada push no `main` e em cada pull request.
+**195 testes**: 92 de unidade e 103 de integração, com xUnit v3. O GitHub Actions roda tudo em cada push no `main` e em cada pull request.
 
 Os testes de integração sobem **PostgreSQL e RabbitMQ reais** com Testcontainers e a aplicação inteira com `WebApplicationFactory`, com um relógio controlado. Não há banco em memória: a constraint, o `SKIP LOCKED`, as migrations, os publisher confirms, o JWT e o servidor MCP são exercitados de verdade.
 
